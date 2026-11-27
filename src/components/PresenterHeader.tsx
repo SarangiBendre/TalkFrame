@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import type { LayoutMode, PresentationMode } from '../types';
 import { AudioVisualizer } from './AudioVisualizer';
 import { BrandLogo } from './BrandLogo';
+import { CanvasStylePopover } from './CanvasStylePopover';
+import { ClearCanvasModal } from './ClearCanvasModal';
 import {
   Mic,
   MicOff,
@@ -11,10 +13,7 @@ import {
   Trash2,
   Download,
   Settings,
-  Tv,
   Layout,
-  Sun,
-  Moon,
   Plus,
   GitBranch,
   SplitSquareVertical,
@@ -24,6 +23,9 @@ import {
   BookOpen,
   HelpCircle,
   Clock,
+  Palette,
+  MoreVertical,
+  Tv,
 } from 'lucide-react';
 
 interface PresenterHeaderProps {
@@ -34,7 +36,10 @@ interface PresenterHeaderProps {
   layoutMode: LayoutMode;
   presentationMode: PresentationMode;
   theme: 'dark' | 'light' | 'chroma';
+  backgroundColor: string;
+  gridStyle: 'dots' | 'grid' | 'none';
   canUndo: boolean;
+  nodeCount: number;
   onToggleMic: () => void;
   onTogglePauseAutoDrawing: () => void;
   onUndo: () => void;
@@ -42,6 +47,8 @@ interface PresenterHeaderProps {
   onChangeLayoutMode: (mode: LayoutMode) => void;
   onChangePresentationMode: (mode: PresentationMode) => void;
   onChangeTheme: (theme: 'dark' | 'light' | 'chroma') => void;
+  onChangeBackgroundColor: (color: string) => void;
+  onChangeGridStyle: (style: 'dots' | 'grid' | 'none') => void;
   onExportPNG: () => void;
   onExportSVG: () => void;
   onExportJSON: () => void;
@@ -59,7 +66,10 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   layoutMode,
   presentationMode,
   theme,
+  backgroundColor,
+  gridStyle,
   canUndo,
+  nodeCount,
   onToggleMic,
   onTogglePauseAutoDrawing,
   onUndo,
@@ -67,6 +77,8 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   onChangeLayoutMode,
   onChangePresentationMode,
   onChangeTheme,
+  onChangeBackgroundColor,
+  onChangeGridStyle,
   onExportPNG,
   onExportSVG,
   onExportJSON,
@@ -77,6 +89,9 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
 }) => {
   const [exportOpen, setExportOpen] = useState<boolean>(false);
   const [layoutOpen, setLayoutOpen] = useState<boolean>(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
+  const [stylePopoverOpen, setStylePopoverOpen] = useState<boolean>(false);
+  const [clearModalOpen, setClearModalOpen] = useState<boolean>(false);
   const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
 
   // Recording Stopwatch Timer
@@ -100,13 +115,28 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  return (
-    <header className="h-[70px] px-5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-4 z-30 select-none">
-      {/* Brand & High-Visibility Self-Explanatory Logo */}
-      <BrandLogo size={46} />
+  const getLayoutLabel = (mode: LayoutMode) => {
+    switch (mode) {
+      case 'tree':
+        return 'Mindmap';
+      case 'flowchart':
+        return 'Pipeline';
+      case 'comparison':
+        return 'Compare';
+      default:
+        return 'Auto Layout';
+    }
+  };
 
-      {/* Center: Live Audio Waveform & Speech Controls */}
-      <div className="flex items-center gap-2.5">
+  return (
+    <header className="h-[70px] px-3 md:px-5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2 md:gap-4 z-30 select-none">
+      {/* 1. Left Brand & Emblem */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <BrandLogo size={40} />
+      </div>
+
+      {/* 2. Center: Live Voice & Speech Control Hub */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <AudioVisualizer
           isListening={isListening}
           audioLevel={audioLevel}
@@ -114,31 +144,31 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           isPausedAutoDrawing={isPausedAutoDrawing}
         />
 
-        {/* Primary Mic Toggle */}
+        {/* Primary Mic Toggle Button */}
         <button
           onClick={onToggleMic}
-          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition shadow-lg ${
+          className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 sm:gap-2 transition shadow-lg shrink-0 ${
             isListening
-              ? 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-red-600/30'
+              ? 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-red-600/30 animate-pulse'
               : 'bg-gradient-to-r from-cyan-600 via-indigo-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-indigo-600/30'
           }`}
         >
           {isListening ? (
             <>
               <MicOff className="w-4 h-4" />
-              <span>Stop Mic</span>
+              <span>Stop</span>
             </>
           ) : (
             <>
               <Mic className="w-4 h-4" />
-              <span>Start Mic</span>
+              <span>Start</span>
             </>
           )}
         </button>
 
-        {/* Recording Stopwatch Pill when recording */}
+        {/* Recording Stopwatch (Active only when mic is running) */}
         {isListening && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 font-mono text-xs shadow-inner">
+          <div className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-red-950/50 border border-red-500/30 text-red-300 font-mono text-xs shadow-inner">
             <Clock className="w-3.5 h-3.5 text-red-400 animate-pulse" />
             <span>{formatTime(recordingSeconds)}</span>
           </div>
@@ -151,9 +181,9 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           title={
             isPausedAutoDrawing
               ? 'Resume Auto-Drawing'
-              : 'Pause Auto-Drawing (speak off-the-cuff without generating nodes)'
+              : 'Pause Auto-Drawing (speak without drawing nodes)'
           }
-          className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition border ${
+          className={`px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition border shrink-0 ${
             isPausedAutoDrawing
               ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-amber-500/10'
               : 'bg-slate-900 text-slate-300 border-slate-700/80 hover:bg-slate-800 disabled:opacity-40'
@@ -162,24 +192,24 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           {isPausedAutoDrawing ? (
             <>
               <Play className="w-3.5 h-3.5 fill-current text-amber-400" />
-              <span>Resume Draw</span>
+              <span className="hidden sm:inline">Resume</span>
             </>
           ) : (
             <>
               <Pause className="w-3.5 h-3.5 text-slate-400" />
-              <span>Pause Draw</span>
+              <span className="hidden sm:inline">Pause</span>
             </>
           )}
         </button>
       </div>
 
-      {/* Right: Teacher Actions (Undo, Layout, Broadcast Mode, Export) */}
-      <div className="flex items-center gap-2">
+      {/* 3. Right: Clean, Uncluttered Educator Controls */}
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {/* Undo Button */}
         <button
           onClick={onUndo}
           disabled={!canUndo}
-          title="Undo Last Concept Node (Ctrl+Z)"
+          title="Undo Last Concept (Ctrl+Z)"
           aria-label="Undo Last Node"
           className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 transition shadow-sm"
         >
@@ -190,32 +220,22 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
         <button
           onClick={onOpenManualAdd}
           title="Add Concept Manually"
-          aria-label="Add Node Manually"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition shadow-sm"
+          className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-200 hover:text-white hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition shadow-sm"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="hidden md:inline">Concept</span>
         </button>
 
-        {/* Clear Canvas */}
-        <button
-          onClick={onClearCanvas}
-          title="Clear Canvas"
-          aria-label="Clear Canvas"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition shadow-sm"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
-
-        <div className="w-[1px] h-6 bg-slate-800 mx-1" />
+        <div className="w-[1px] h-5 bg-slate-800 mx-0.5 hidden sm:block" />
 
         {/* Layout Switcher Dropdown */}
         <div className="relative">
           <button
             onClick={() => setLayoutOpen(!layoutOpen)}
-            className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs text-slate-200 flex items-center gap-1.5 transition shadow-sm"
+            className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition shadow-sm"
           >
             <Layout className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="capitalize">{layoutMode}</span>
+            <span className="hidden sm:inline">{getLayoutLabel(layoutMode)}</span>
           </button>
 
           {layoutOpen && (
@@ -225,32 +245,32 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             >
               <button
                 onClick={() => onChangeLayoutMode('auto')}
-                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 ${
-                  layoutMode === 'auto' ? 'text-cyan-400 font-bold' : 'text-slate-300'
+                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 transition ${
+                  layoutMode === 'auto' ? 'text-cyan-400 font-bold bg-slate-800/60' : 'text-slate-300'
                 }`}
               >
                 <Activity className="w-3.5 h-3.5" /> Auto Intelligent
               </button>
               <button
                 onClick={() => onChangeLayoutMode('tree')}
-                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 ${
-                  layoutMode === 'tree' ? 'text-cyan-400 font-bold' : 'text-slate-300'
+                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 transition ${
+                  layoutMode === 'tree' ? 'text-cyan-400 font-bold bg-slate-800/60' : 'text-slate-300'
                 }`}
               >
                 <GitBranch className="w-3.5 h-3.5" /> Mindmap / Tree
               </button>
               <button
                 onClick={() => onChangeLayoutMode('flowchart')}
-                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 ${
-                  layoutMode === 'flowchart' ? 'text-cyan-400 font-bold' : 'text-slate-300'
+                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 transition ${
+                  layoutMode === 'flowchart' ? 'text-cyan-400 font-bold bg-slate-800/60' : 'text-slate-300'
                 }`}
               >
                 <Layout className="w-3.5 h-3.5" /> Flowchart / Pipeline
               </button>
               <button
                 onClick={() => onChangeLayoutMode('comparison')}
-                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 ${
-                  layoutMode === 'comparison' ? 'text-cyan-400 font-bold' : 'text-slate-300'
+                className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 hover:bg-slate-800 transition ${
+                  layoutMode === 'comparison' ? 'text-cyan-400 font-bold bg-slate-800/60' : 'text-slate-300'
                 }`}
               >
                 <SplitSquareVertical className="w-3.5 h-3.5" /> Comparison Matrix
@@ -259,60 +279,28 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           )}
         </div>
 
-        {/* Presentation & Chroma Key Mode Toggle */}
-        <div className="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-0.5 shadow-sm">
-          <button
-            onClick={() =>
-              onChangePresentationMode(
-                presentationMode === 'side-by-side' ? 'canvas-only' : 'side-by-side'
-              )
-            }
-            title={
-              presentationMode === 'side-by-side'
-                ? 'Switch to Full Canvas'
-                : 'Switch to Side-by-Side Console'
-            }
-            className={`p-1.5 rounded-lg text-xs transition ${
-              presentationMode === 'side-by-side'
-                ? 'bg-indigo-600 text-white'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Tv className="w-3.5 h-3.5" />
-          </button>
+        {/* Background & Colors Button */}
+        <button
+          onClick={() => setStylePopoverOpen(true)}
+          title="Choose Canvas Background Color & Grid"
+          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 sm:gap-2 transition shadow-sm"
+        >
+          <span
+            className="w-3 h-3 rounded-full border border-white/30 shrink-0 shadow-inner"
+            style={{ backgroundColor }}
+          />
+          <Palette className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="hidden lg:inline">Background</span>
+        </button>
 
-          <button
-            onClick={() => {
-              if (theme === 'chroma') onChangeTheme('dark');
-              else onChangeTheme('chroma');
-            }}
-            title="OBS Green Screen / Chroma Key Mode"
-            className={`px-2 py-1 rounded-lg text-[11px] font-bold transition ${
-              theme === 'chroma'
-                ? 'bg-emerald-500 text-slate-950 font-black'
-                : 'text-emerald-400 hover:text-emerald-300'
-            }`}
-          >
-            OBS Key
-          </button>
-
-          <button
-            onClick={() => onChangeTheme(theme === 'dark' ? 'light' : 'dark')}
-            title="Toggle Light / Dark Studio"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white transition"
-          >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        {/* Export Menu */}
+        {/* Export Dropdown */}
         <div className="relative">
           <button
             onClick={() => setExportOpen(!exportOpen)}
-            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition border border-slate-700/80 shadow-sm"
+            className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700/80 shadow-sm"
           >
             <Download className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Export</span>
+            <span className="hidden sm:inline">Export</span>
           </button>
 
           {exportOpen && (
@@ -349,26 +337,103 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           )}
         </div>
 
-        {/* Shortcuts Guide Button */}
-        <button
-          onClick={onOpenShortcuts}
-          title="Keyboard Shortcuts Guide"
-          aria-label="Keyboard Shortcuts"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-400 hover:text-white hover:bg-slate-800 transition shadow-sm"
-        >
-          <HelpCircle className="w-4 h-4" />
-        </button>
+        {/* More Studio Options Menu (Cleanly groups secondary tools) */}
+        <div className="relative">
+          <button
+            onClick={() => setMoreMenuOpen(!moreMenuOpen)}
+            title="More Options"
+            aria-label="More Studio Options"
+            className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-400 hover:text-white hover:bg-slate-800 transition shadow-sm"
+          >
+            <MoreVertical className="w-4 h-4" />
+          </button>
 
-        {/* Settings Button */}
-        <button
-          onClick={onOpenSettings}
-          title="Engine Settings & Gemini API"
-          aria-label="Settings"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-400 hover:text-white hover:bg-slate-800 transition shadow-sm"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
+          {moreMenuOpen && (
+            <div
+              className="absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-1.5 z-50 text-xs animate-fadeIn space-y-0.5"
+              onClick={() => setMoreMenuOpen(false)}
+            >
+              <button
+                onClick={() =>
+                  onChangePresentationMode(
+                    presentationMode === 'side-by-side' ? 'canvas-only' : 'side-by-side'
+                  )
+                }
+                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <Tv className="w-4 h-4 text-indigo-400" />
+                <span>
+                  {presentationMode === 'side-by-side' ? 'Switch to Full Canvas' : 'Show Teleprompter Sidebar'}
+                </span>
+              </button>
+
+              <button
+                onClick={() => {
+                  if (backgroundColor.toLowerCase() === '#00ff00' || theme === 'chroma') {
+                    onChangeBackgroundColor('#070b14');
+                    onChangeTheme('dark');
+                  } else {
+                    onChangeBackgroundColor('#00ff00');
+                    onChangeTheme('chroma');
+                  }
+                }}
+                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <Tv className="w-4 h-4 text-emerald-400" />
+                <span>
+                  {backgroundColor.toLowerCase() === '#00ff00' || theme === 'chroma'
+                    ? 'Exit OBS Key Mode'
+                    : 'OBS Chroma Green Mode'}
+                </span>
+              </button>
+
+              <button
+                onClick={onOpenShortcuts}
+                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <HelpCircle className="w-4 h-4 text-cyan-400" />
+                <span>Keyboard Shortcuts ( ? )</span>
+              </button>
+
+              <button
+                onClick={onOpenSettings}
+                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <Settings className="w-4 h-4 text-slate-400" />
+                <span>AI Engine & Gemini API</span>
+              </button>
+
+              <div className="border-t border-slate-800 my-1" />
+
+              <button
+                onClick={() => setClearModalOpen(true)}
+                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Clear Canvas...</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Canvas Background & Style Modal Popover */}
+      <CanvasStylePopover
+        isOpen={stylePopoverOpen}
+        onClose={() => setStylePopoverOpen(false)}
+        currentColor={backgroundColor}
+        currentGrid={gridStyle}
+        onChangeColor={onChangeBackgroundColor}
+        onChangeGrid={onChangeGridStyle}
+      />
+
+      {/* Clear Canvas Safe Confirmation Dialog */}
+      <ClearCanvasModal
+        isOpen={clearModalOpen}
+        nodeCount={nodeCount}
+        onClose={() => setClearModalOpen(false)}
+        onConfirm={onClearCanvas}
+      />
     </header>
   );
 };

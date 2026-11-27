@@ -43,6 +43,18 @@ export function App() {
   const [presentationMode, setPresentationMode] = useState<PresentationMode>('side-by-side');
   const [theme, setTheme] = useState<'dark' | 'light' | 'chroma'>('dark');
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+  const [backgroundColor, setBackgroundColor] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('talkframe_canvas_bg') || '#070b14';
+    }
+    return '#070b14';
+  });
+  const [gridStyle, setGridStyle] = useState<'dots' | 'grid' | 'none'>(() => {
+    if (typeof window !== 'undefined') {
+      return (localStorage.getItem('talkframe_canvas_grid') as any) || 'dots';
+    }
+    return 'dots';
+  });
 
   // Simulator & Preset State
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
@@ -78,6 +90,12 @@ export function App() {
       if (saved.layoutMode) {
         setLayoutMode(saved.layoutMode);
       }
+      if (saved.backgroundColor) {
+        setBackgroundColor(saved.backgroundColor);
+      }
+      if (saved.gridStyle) {
+        setGridStyle(saved.gridStyle);
+      }
       toastService.info(
         'Session Restored',
         `Recovered ${saved.nodes.length} nodes from previous lecture.`
@@ -88,9 +106,16 @@ export function App() {
   // Continuous Auto-Save to Persistent Storage
   useEffect(() => {
     if (nodes.length > 0 || transcriptHistory.length > 0) {
-      persistenceService.queueAutoSave(nodes, edges, transcriptHistory, layoutMode);
+      persistenceService.queueAutoSave(
+        nodes,
+        edges,
+        transcriptHistory,
+        layoutMode,
+        backgroundColor,
+        gridStyle
+      );
     }
-  }, [nodes, edges, transcriptHistory, layoutMode]);
+  }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle]);
 
   /**
    * Process a confirmed spoken sentence into graph concepts
@@ -433,7 +458,10 @@ export function App() {
         layoutMode={layoutMode}
         presentationMode={presentationMode}
         theme={theme}
+        backgroundColor={backgroundColor}
+        gridStyle={gridStyle}
         canUndo={history.length > 0}
+        nodeCount={nodes.length}
         onToggleMic={handleToggleMic}
         onTogglePauseAutoDrawing={() => {
           setIsPausedAutoDrawing((p) => {
@@ -451,6 +479,18 @@ export function App() {
         onChangeLayoutMode={(m) => setLayoutMode(m)}
         onChangePresentationMode={(pm) => setPresentationMode(pm)}
         onChangeTheme={(th) => setTheme(th)}
+        onChangeBackgroundColor={(col) => {
+          setBackgroundColor(col);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('talkframe_canvas_bg', col);
+          }
+        }}
+        onChangeGridStyle={(style) => {
+          setGridStyle(style);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('talkframe_canvas_grid', style);
+          }
+        }}
         onExportPNG={() => exportService.exportAsPNG(nodes, edges, layoutMode, 'talkframe-concept-map')}
         onExportSVG={() => exportService.exportAsSVG(nodes, edges, layoutMode, 'talkframe-concept-map')}
         onExportJSON={() => exportService.exportAsJSON(nodes, edges, layoutMode, 'talkframe-concept-map')}
@@ -502,6 +542,20 @@ export function App() {
             edges={edges}
             layoutMode={layoutMode}
             theme={theme}
+            backgroundColor={backgroundColor}
+            gridStyle={gridStyle}
+            onChangeBackgroundColor={(col) => {
+              setBackgroundColor(col);
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('talkframe_canvas_bg', col);
+              }
+            }}
+            onChangeGridStyle={(style) => {
+              setGridStyle(style);
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('talkframe_canvas_grid', style);
+              }
+            }}
             focusedNodeId={focusedNodeId}
             interimTranscript={interimTranscript}
             isListening={isListening || isSimulating}

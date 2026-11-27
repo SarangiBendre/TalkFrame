@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import type { ConceptNode, ConceptEdge, LayoutMode } from '../types';
 import { layoutEngine } from '../services/layoutEngine';
 import { BrandLogo } from './BrandLogo';
+import { isColorLight, CanvasStylePopover } from './CanvasStylePopover';
 import {
   ZoomIn,
   ZoomOut,
@@ -15,7 +16,8 @@ import {
   Sparkles,
   PlusCircle,
   Eye,
-  Grid,
+  Palette,
+  ChevronDown,
 } from 'lucide-react';
 
 interface ConceptCanvasProps {
@@ -23,6 +25,10 @@ interface ConceptCanvasProps {
   edges: ConceptEdge[];
   layoutMode: LayoutMode;
   theme?: 'dark' | 'light' | 'chroma';
+  backgroundColor?: string;
+  gridStyle?: 'dots' | 'grid' | 'none';
+  onChangeBackgroundColor?: (color: string) => void;
+  onChangeGridStyle?: (style: 'dots' | 'grid' | 'none') => void;
   focusedNodeId: string | null;
   interimTranscript?: string;
   isListening?: boolean;
@@ -37,6 +43,10 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   edges,
   layoutMode,
   theme = 'dark',
+  backgroundColor = '#070b14',
+  gridStyle = 'dots',
+  onChangeBackgroundColor,
+  onChangeGridStyle,
   focusedNodeId,
   interimTranscript = '',
   isListening = false,
@@ -52,8 +62,28 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState<string>('');
-  const [gridStyle, setGridStyle] = useState<'dots' | 'grid' | 'none'>('dots');
   const [showMinimap, setShowMinimap] = useState<boolean>(true);
+
+  // Manual zoom entry & dropdown state
+  const [isEditingZoom, setIsEditingZoom] = useState<boolean>(false);
+  const [zoomInputText, setZoomInputText] = useState<string>('100');
+  const [isZoomMenuOpen, setIsZoomMenuOpen] = useState<boolean>(false);
+
+  // Background styling popover state
+  const [isStylePopoverOpen, setIsStylePopoverOpen] = useState<boolean>(false);
+
+  // Determine light/dark/chroma theme based on background color
+  const isChroma =
+    (backgroundColor && backgroundColor.toLowerCase() === '#00ff00') || theme === 'chroma';
+  const isLight = !isChroma && isColorLight(backgroundColor);
+  const activeBg = isChroma ? '#00ff00' : backgroundColor;
+
+  // Sync zoom input text whenever scale changes
+  useEffect(() => {
+    if (!isEditingZoom) {
+      setZoomInputText(Math.round(scale * 100).toString());
+    }
+  }, [scale, isEditingZoom]);
 
   // Calculate layout coordinates
   const layouted = layoutEngine.calculateLayout(nodes, edges, layoutMode);
@@ -68,7 +98,10 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
     const padding = 140;
     const targetScale = Math.min(
       1.3,
-      Math.max(0.35, Math.min((containerW - padding) / Math.max(graphW, 100), (containerH - padding) / Math.max(graphH, 100)))
+      Math.max(
+        0.35,
+        Math.min((containerW - padding) / Math.max(graphW, 100), (containerH - padding) / Math.max(graphH, 100))
+      )
     );
 
     const centerX = (minX + maxX) / 2;
@@ -90,13 +123,49 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
     prevCountRef.current = nodes.length;
   }, [nodes.length, fitToView]);
 
+  // Zoom centered on viewport
+  const zoomToCenter = (targetScale: number) => {
+    const clamped = Math.min(3.0, Math.max(0.25, targetScale));
+    if (!containerRef.current) {
+      setScale(clamped);
+      return;
+    }
+    const rect = containerRef.current.getBoundingClientRect();
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    setOffset({
+      x: centerX - (centerX - offset.x) * (clamped / scale),
+      y: centerY - (centerY - offset.y) * (clamped / scale),
+    });
+    setScale(clamped);
+  };
+
+  // Apply manual text input zoom
+  const applyManualZoom = (text: string) => {
+    const clean = text.replace('%', '').trim();
+    const parsed = parseFloat(clean);
+    if (!isNaN(parsed) && parsed > 0) {
+      zoomToCenter(parsed / 100);
+    } else {
+      setZoomInputText(Math.round(scale * 100).toString());
+    }
+    setIsEditingZoom(false);
+    setIsZoomMenuOpen(false);
+  };
+
   // Handle pan
   const handleMouseDown = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('.interactive-node') || (e.target as HTMLElement).closest('.canvas-hud')) {
+    if (
+      (e.target as HTMLElement).closest('.interactive-node') ||
+      (e.target as HTMLElement).closest('.canvas-hud') ||
+      (e.target as HTMLElement).closest('.zoom-popover')
+    ) {
       return;
     }
     setIsDragging(true);
     setDragStart({ x: e.clientX - offset.x, y: e.clientY - offset.y });
+    setIsZoomMenuOpen(false);
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
@@ -115,7 +184,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
-    const newScale = Math.min(2.5, Math.max(0.3, scale * zoomFactor));
+    const newScale = Math.min(3.0, Math.max(0.25, scale * zoomFactor));
 
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
@@ -139,13 +208,6 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   // Node coordinate lookup map for fast edge rendering
   const nodeMap = new Map(layouted.nodes.map((n) => [n.id, n]));
 
-  // Background styling based on active theme
-  const getCanvasBg = () => {
-    if (theme === 'chroma') return 'bg-[#00ff00]'; // Green screen OBS
-    if (theme === 'light') return 'bg-slate-100 text-slate-900';
-    return 'bg-[#070b14] text-slate-100'; // Dark Studio
-  };
-
   // Degree count (number of connected edges for each node)
   const getConnectionCount = (nodeId: string) => {
     return edges.filter((e) => e.source === nodeId || e.target === nodeId).length;
@@ -158,11 +220,18 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onWheel={handleWheel}
-      className={`relative w-full h-full overflow-hidden select-none cursor-grab active:cursor-grabbing transition-colors duration-300 ${getCanvasBg()}`}
+      style={{ backgroundColor: activeBg }}
+      className={`relative w-full h-full overflow-hidden select-none cursor-grab active:cursor-grabbing transition-colors duration-300 ${
+        isLight ? 'text-slate-900' : 'text-slate-100'
+      }`}
     >
-      {/* Background Subtle Grid Pattern (Hidden in Chroma Key mode) */}
-      {theme !== 'chroma' && gridStyle !== 'none' && (
-        <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.08]">
+      {/* Background Subtle Grid Pattern (Hidden in Chroma Key mode or when 'none') */}
+      {!isChroma && gridStyle !== 'none' && (
+        <svg
+          className={`absolute inset-0 w-full h-full pointer-events-none ${
+            isLight ? 'opacity-[0.12] text-slate-700' : 'opacity-[0.08] text-white'
+          }`}
+        >
           <defs>
             {gridStyle === 'dots' ? (
               <pattern id="dot-grid" width="28" height="28" patternUnits="userSpaceOnUse">
@@ -204,7 +273,10 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
               refY="5"
               orient="auto"
             >
-              <path d="M 0 1 L 9 5 L 0 9 z" fill="rgba(148, 163, 184, 0.7)" />
+              <path
+                d="M 0 1 L 9 5 L 0 9 z"
+                fill={isLight ? 'rgba(71, 85, 105, 0.85)' : 'rgba(148, 163, 184, 0.7)'}
+              />
             </marker>
 
             {/* Glowing Active Arrowhead */}
@@ -216,12 +288,12 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
               refY="6"
               orient="auto"
             >
-              <path d="M 0 1 L 11 6 L 0 11 z" fill="#38bdf8" />
+              <path d="M 0 1 L 11 6 L 0 11 z" fill="#06b6d4" />
             </marker>
 
             {/* Gradient definition for paths */}
             <linearGradient id="edge-flow-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="0%" stopColor="#06b6d4" />
               <stop offset="100%" stopColor="#6366f1" />
             </linearGradient>
           </defs>
@@ -279,7 +351,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                   <path
                     d={pathData}
                     fill="none"
-                    stroke="#38bdf8"
+                    stroke="#06b6d4"
                     strokeWidth="7"
                     opacity="0.35"
                     strokeLinecap="round"
@@ -290,7 +362,13 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                 <path
                   d={pathData}
                   fill="none"
-                  stroke={isHighlighted ? '#38bdf8' : 'rgba(148, 163, 184, 0.45)'}
+                  stroke={
+                    isHighlighted
+                      ? '#06b6d4'
+                      : isLight
+                      ? 'rgba(71, 85, 105, 0.65)'
+                      : 'rgba(148, 163, 184, 0.45)'
+                  }
                   strokeWidth={isHighlighted ? 3 : 2}
                   strokeDasharray={edge.animated ? '6 4' : undefined}
                   className={edge.animated ? 'animated-edge' : ''}
@@ -301,13 +379,13 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                 {edge.label && (
                   <g transform={`translate(${midX}, ${midY})`}>
                     <rect
-                      x="-42"
+                      x="-44"
                       y="-11"
-                      width="84"
+                      width="88"
                       height="22"
                       rx="11"
-                      fill={theme === 'light' ? '#ffffff' : '#0f172a'}
-                      stroke={theme === 'light' ? '#cbd5e1' : '#334155'}
+                      fill={isLight ? '#ffffff' : '#0f172a'}
+                      stroke={isLight ? '#cbd5e1' : '#334155'}
                       strokeWidth="1.2"
                     />
                     <text
@@ -315,7 +393,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                       dominantBaseline="middle"
                       fontSize="10"
                       fontWeight="600"
-                      fill={theme === 'light' ? '#334155' : '#94a3b8'}
+                      fill={isLight ? '#334155' : '#94a3b8'}
                     >
                       {edge.label}
                     </text>
@@ -339,8 +417,8 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
               key={node.id}
               onClick={() => onFocusNode(isFocused ? null : node.id)}
               className={`interactive-node absolute group rounded-2xl p-3.5 flex flex-col justify-between transition-all duration-300 cursor-pointer shadow-xl animate-pop-in ${
-                theme === 'light'
-                  ? 'bg-white/95 border-slate-200/90 text-slate-800'
+                isLight
+                  ? 'bg-white/95 border-slate-300 text-slate-800 shadow-slate-300/60'
                   : 'bg-slate-900/95 border-slate-700/80 text-white backdrop-blur-md'
               } border ${
                 isFocused
@@ -372,7 +450,11 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
 
                   {/* Degree Counter Indicator */}
                   {degree > 0 && (
-                    <span className="text-[9px] font-mono text-slate-400 opacity-60">
+                    <span
+                      className={`text-[9px] font-mono opacity-70 ${
+                        isLight ? 'text-slate-500' : 'text-slate-400'
+                      }`}
+                    >
                       {degree} {degree === 1 ? 'link' : 'links'}
                     </span>
                   )}
@@ -396,7 +478,9 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                     onClick={() => onFocusNode(isFocused ? null : node.id)}
                     title={isFocused ? 'Unfocus' : 'Spotlight in lecture'}
                     className={`p-1 rounded-md transition ${
-                      isFocused ? 'text-cyan-400 bg-cyan-500/20' : 'text-slate-400 hover:text-cyan-400 hover:bg-slate-700/50'
+                      isFocused
+                        ? 'text-cyan-400 bg-cyan-500/20'
+                        : 'text-slate-400 hover:text-cyan-400 hover:bg-slate-700/50'
                     }`}
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -457,10 +541,16 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                   <span
                     className={`font-semibold tracking-tight leading-snug line-clamp-2 ${
                       node.type === 'root'
-                        ? 'text-base font-extrabold text-white'
+                        ? isLight
+                          ? 'text-base font-extrabold text-slate-950'
+                          : 'text-base font-extrabold text-white'
                         : node.type === 'step'
-                        ? 'text-sm font-medium text-emerald-200'
-                        : 'text-sm'
+                        ? isLight
+                          ? 'text-sm font-medium text-emerald-800'
+                          : 'text-sm font-medium text-emerald-200'
+                        : isLight
+                        ? 'text-sm text-slate-850'
+                        : 'text-sm text-slate-100'
                     }`}
                   >
                     {node.label}
@@ -477,54 +567,141 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         })}
       </div>
 
-      {/* Floating Canvas Viewport HUD (Zoom, Fit, Grid, Stats) */}
-      <div className="canvas-hud absolute bottom-5 right-5 flex items-center gap-1.5 p-1.5 glass-panel rounded-2xl shadow-2xl z-20">
+      {/* Floating Canvas Viewport HUD (Zoom, Manual Entry, Fit, Background & Grid) */}
+      <div className="canvas-hud absolute bottom-5 right-5 flex items-center gap-1.5 p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60">
+        {/* Zoom Out Button */}
         <button
-          onClick={() => setScale((s) => Math.min(2.5, s * 1.15))}
-          title="Zoom In"
-          aria-label="Zoom In"
-          className="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition"
-        >
-          <ZoomIn className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => setScale((s) => Math.max(0.3, s * 0.85))}
-          title="Zoom Out"
+          onClick={() => zoomToCenter(scale * 0.85)}
+          title="Zoom Out (-)"
           aria-label="Zoom Out"
           className="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition"
         >
           <ZoomOut className="w-4 h-4" />
         </button>
-        <div className="w-[1px] h-4 bg-white/10 mx-0.5" />
+
+        {/* Interactive Zoom Indicator & Manual Entry / Presets Dropdown */}
+        <div className="relative zoom-popover">
+          {isEditingZoom ? (
+            <div className="flex items-center bg-slate-900 border border-cyan-400 rounded-xl px-1.5 py-1 shadow-lg">
+              <input
+                type="text"
+                value={zoomInputText}
+                onChange={(e) => setZoomInputText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') applyManualZoom(zoomInputText);
+                  if (e.key === 'Escape') {
+                    setZoomInputText(Math.round(scale * 100).toString());
+                    setIsEditingZoom(false);
+                  }
+                }}
+                onBlur={() => applyManualZoom(zoomInputText)}
+                autoFocus
+                placeholder="100"
+                aria-label="Zoom percentage"
+                className="w-10 text-center text-xs font-mono font-bold bg-transparent text-white outline-none"
+              />
+              <span className="text-[11px] text-cyan-400 font-mono font-bold">%</span>
+            </div>
+          ) : (
+            <button
+              onClick={() => {
+                setZoomInputText(Math.round(scale * 100).toString());
+                setIsZoomMenuOpen(!isZoomMenuOpen);
+              }}
+              title="Click to type custom % or choose preset"
+              className="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs font-mono font-bold text-slate-200 hover:text-white flex items-center gap-1 transition"
+            >
+              <span>{Math.round(scale * 100)}%</span>
+              <ChevronDown className="w-3 h-3 opacity-60" />
+            </button>
+          )}
+
+          {/* Quick Zoom Presets Popover */}
+          {isZoomMenuOpen && !isEditingZoom && (
+            <div
+              className="absolute bottom-full right-0 mb-2 w-44 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 text-xs animate-pop-in space-y-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                Zoom Controls
+              </div>
+              <div className="p-1">
+                <button
+                  onClick={() => {
+                    setIsZoomMenuOpen(false);
+                    setIsEditingZoom(true);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/15 font-semibold flex items-center justify-between transition"
+                >
+                  <span>Type Custom %</span>
+                  <span className="text-[10px] text-slate-400 font-mono">✍️ Edit</span>
+                </button>
+              </div>
+              <div className="border-t border-slate-800 pt-1">
+                {[200, 150, 125, 100, 75, 50].map((preset) => (
+                  <button
+                    key={preset}
+                    onClick={() => {
+                      zoomToCenter(preset / 100);
+                      setIsZoomMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between hover:bg-slate-800 transition ${
+                      Math.round(scale * 100) === preset
+                        ? 'text-cyan-400 font-bold bg-slate-800/60'
+                        : 'text-slate-300'
+                    }`}
+                  >
+                    <span>{preset}%</span>
+                    {Math.round(scale * 100) === preset && <Check className="w-3 h-3 text-cyan-400" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Zoom In Button */}
+        <button
+          onClick={() => zoomToCenter(scale * 1.15)}
+          title="Zoom In (+)"
+          aria-label="Zoom In"
+          className="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition"
+        >
+          <ZoomIn className="w-4 h-4" />
+        </button>
+
+        <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
+
+        {/* Fit to View Button */}
         <button
           onClick={fitToView}
-          title="Fit All Nodes in View"
-          className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5 transition"
+          title="Fit All Nodes in Screen"
+          className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition"
         >
           <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
           <span>Fit View</span>
         </button>
-        <div className="w-[1px] h-4 bg-white/10 mx-0.5" />
 
-        {/* Grid pattern switch */}
+        <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
+
+        {/* Background & Style Switcher Button */}
         <button
-          onClick={() =>
-            setGridStyle((g) => (g === 'dots' ? 'grid' : g === 'grid' ? 'none' : 'dots'))
-          }
-          title={`Background: ${gridStyle.toUpperCase()}`}
-          className="p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition"
+          onClick={() => setIsStylePopoverOpen(true)}
+          title="Canvas Background & Colors"
+          className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition"
         >
-          <Grid className="w-3.5 h-3.5" />
+          <span
+            className="w-3.5 h-3.5 rounded-full border border-white/30 shadow-inner shrink-0"
+            style={{ backgroundColor: activeBg }}
+          />
+          <Palette className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="hidden sm:inline">Color</span>
         </button>
-
-        <span className="text-[11px] font-mono text-slate-400 px-2">
-          {Math.round(scale * 100)}%
-        </span>
       </div>
 
-      {/* Mini-Map Navigator (Bottom-Left) */}
+      {/* Mini-Map Navigator (Top-Left under header to prevent bottom HUD overlap) */}
       {showMinimap && nodes.length > 2 && (
-        <div className="canvas-hud absolute bottom-5 left-5 p-2 rounded-2xl glass-panel shadow-2xl border border-slate-800 z-20 flex flex-col gap-1 w-44">
+        <div className="canvas-hud absolute top-4 left-4 p-2 rounded-2xl glass-panel shadow-2xl border border-slate-800 z-20 flex flex-col gap-1 w-44 animate-pop-in">
           <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
             <span className="font-semibold uppercase tracking-wider text-slate-500">Navigator</span>
             <button
@@ -566,20 +743,32 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
       {/* Empty State Banner with Animated Brand Logo & Acoustic Ripples */}
       {nodes.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-6 text-center select-none">
-          {/* Animated Centerpiece with Acoustic Shockwaves & Levitating Logo */}
           <div className="mb-6 relative flex items-center justify-center">
-            {/* Ambient Conic & Radial Blur Glow */}
             <div className="absolute w-48 h-48 rounded-full bg-cyan-500/15 blur-3xl animate-pulse pointer-events-none" />
             <BrandLogo size={88} withText={false} animated={true} />
           </div>
 
-          <h3 className="text-3xl font-black mb-2.5 tracking-tight animate-text-shimmer drop-shadow-sm">
+          <h3
+            className={`text-3xl font-black mb-2.5 tracking-tight drop-shadow-sm ${
+              isLight ? 'text-slate-900' : 'text-white animate-text-shimmer'
+            }`}
+          >
             TalkFrame Live Canvas Ready
           </h3>
-          <p className="text-sm text-slate-300 max-w-lg mb-6 leading-relaxed">
-            Speak naturally into your microphone or select a <strong className="text-emerald-400 font-bold">"Lecture Preset"</strong>. Your voice explanations will be analyzed and mapped into structured concept frameworks in real time.
+          <p
+            className={`text-sm max-w-lg mb-6 leading-relaxed ${
+              isLight ? 'text-slate-600' : 'text-slate-300'
+            }`}
+          >
+            Speak naturally into your microphone or click <strong className="text-emerald-500 font-bold">"Start Mic"</strong>. Your speech will be mapped into clean, non-overlapping concept diagrams in real time.
           </p>
-          <div className="flex items-center gap-4 text-xs text-slate-400 font-medium bg-slate-900/60 border border-slate-800/80 px-4 py-2 rounded-2xl">
+          <div
+            className={`flex items-center gap-4 text-xs font-medium px-4 py-2 rounded-2xl border ${
+              isLight
+                ? 'bg-white/90 border-slate-300 text-slate-700 shadow-sm'
+                : 'bg-slate-900/60 border-slate-800/80 text-slate-400'
+            }`}
+          >
             <span className="flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-indigo-400" />
               Taxonomies & Trees
@@ -587,7 +776,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
             <span>•</span>
             <span className="flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5 text-emerald-400" />
-              Sequential Pipelines
+              Sequential Flows
             </span>
             <span>•</span>
             <span className="flex items-center gap-1.5">
@@ -607,6 +796,16 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
           </p>
         </div>
       )}
+
+      {/* Canvas Background & Style Modal Popover */}
+      <CanvasStylePopover
+        isOpen={isStylePopoverOpen}
+        onClose={() => setIsStylePopoverOpen(false)}
+        currentColor={activeBg}
+        currentGrid={gridStyle}
+        onChangeColor={(newCol) => onChangeBackgroundColor && onChangeBackgroundColor(newCol)}
+        onChangeGrid={(newG) => onChangeGridStyle && onChangeGridStyle(newG)}
+      />
     </div>
   );
 };

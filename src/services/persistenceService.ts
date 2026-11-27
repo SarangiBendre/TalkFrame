@@ -8,6 +8,8 @@ export interface PersistedSession {
   edges: ConceptEdge[];
   transcriptHistory: TranscriptSegment[];
   layoutMode: LayoutMode;
+  backgroundColor?: string;
+  gridStyle?: 'dots' | 'grid' | 'none';
 }
 
 export class PersistenceService {
@@ -33,14 +35,16 @@ export class PersistenceService {
     nodes: ConceptNode[],
     edges: ConceptEdge[],
     transcriptHistory: TranscriptSegment[],
-    layoutMode: LayoutMode
+    layoutMode: LayoutMode,
+    backgroundColor?: string,
+    gridStyle?: 'dots' | 'grid' | 'none'
   ) {
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
     }
 
     this.debounceTimer = setTimeout(() => {
-      this.saveSessionImmediate(nodes, edges, transcriptHistory, layoutMode);
+      this.saveSessionImmediate(nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle);
     }, 750);
   }
 
@@ -51,7 +55,9 @@ export class PersistenceService {
     nodes: ConceptNode[],
     edges: ConceptEdge[],
     transcriptHistory: TranscriptSegment[],
-    layoutMode: LayoutMode
+    layoutMode: LayoutMode,
+    backgroundColor?: string,
+    gridStyle?: 'dots' | 'grid' | 'none'
   ): boolean {
     const sessionData: PersistedSession = {
       schemaVersion: this.CURRENT_SCHEMA_VERSION,
@@ -60,6 +66,8 @@ export class PersistenceService {
       edges: this.sanitizeEdges(edges),
       transcriptHistory: transcriptHistory.slice(0, 50), // keep last 50
       layoutMode,
+      backgroundColor,
+      gridStyle,
     };
 
     try {
