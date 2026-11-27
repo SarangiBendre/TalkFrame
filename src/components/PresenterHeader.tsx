@@ -144,7 +144,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
     <header className="h-[70px] px-3 md:px-5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2 md:gap-4 z-30 select-none max-w-full overflow-x-hidden">
       {/* 1. Left Brand & Emblem */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <BrandLogo size={40} />
+        <BrandLogo size={40} isListening={isListening} />
       </div>
 
       {/* 2. Center: Live Voice & Speech Control Hub */}

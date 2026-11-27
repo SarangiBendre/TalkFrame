@@ -300,3 +300,225 @@
   background-size: 200% 100%;
   animation: skeletonWave 1.8s infinite;
 }
+
+/* ==========================================================================
+   MindLinks.ai Official Animated Logo Keyframes & Styles
+   ========================================================================== */
+
+/* 1. Equalizer Bar 1 (Left bar oscillation) */
+@keyframes logoBar1 {
+  0%, 100% {
+    transform: scaleY(0.72);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scaleY(1.36);
+    opacity: 1;
+  }
+}
+
+@keyframes logoBar1Active {
+  0%, 100% {
+    transform: scaleY(0.55);
+  }
+  50% {
+    transform: scaleY(1.6);
+  }
+}
+
+.animate-logo-bar-1 {
+  animation: logoBar1 2.2s ease-in-out infinite;
+}
+
+.animate-logo-bar-1-active {
+  animation: logoBar1Active 1.05s ease-in-out infinite;
+}
+
+/* 2. Equalizer Bar 2 (Middle bar pulse) */
+@keyframes logoBar2 {
+  0%, 100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleY(0.78);
+    opacity: 0.88;
+  }
+}
+
+@keyframes logoBar2Active {
+  0%, 100% {
+    transform: scaleY(1.05);
+  }
+  50% {
+    transform: scaleY(0.65);
+  }
+}
+
+.animate-logo-bar-2 {
+  animation: logoBar2 2.6s ease-in-out infinite 0.25s;
+}
+
+.animate-logo-bar-2-active {
+  animation: logoBar2Active 1.25s ease-in-out infinite 0.15s;
+}
+
+/* 3. Equalizer Bar 3 (Right bar oscillation) */
+@keyframes logoBar3 {
+  0%, 100% {
+    transform: scaleY(0.75);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scaleY(1.42);
+    opacity: 1;
+  }
+}
+
+@keyframes logoBar3Active {
+  0%, 100% {
+    transform: scaleY(0.6);
+  }
+  50% {
+    transform: scaleY(1.68);
+  }
+}
+
+.animate-logo-bar-3 {
+  animation: logoBar3 1.9s ease-in-out infinite 0.5s;
+}
+
+.animate-logo-bar-3-active {
+  animation: logoBar3Active 0.95s ease-in-out infinite 0.2s;
+}
+
+/* 4. Neural Energy Beams travelling along branches */
+@keyframes energyPulseUpper {
+  0% {
+    stroke-dashoffset: 450;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes energyPulseLower {
+  0% {
+    stroke-dashoffset: 450;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.animate-logo-energy-upper {
+  stroke-dasharray: 60 390;
+  stroke-dashoffset: 450;
+  animation: energyPulseUpper 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-logo-energy-lower {
+  stroke-dasharray: 60 390;
+  stroke-dashoffset: 450;
+  animation: energyPulseLower 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.4s;
+}
+
+/* 5. Center White Node Pulse */
+@keyframes logoCenterPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.4));
+  }
+  50% {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.95));
+  }
+}
+
+.animate-logo-center-pulse {
+  animation: logoCenterPulse 2.4s ease-in-out infinite;
+}
+
+/* 6. Turquoise Concept Nodes Pulse */
+@keyframes logoTurqPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px rgba(94, 234, 212, 0.4));
+  }
+  50% {
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 16px rgba(94, 234, 212, 0.95));
+  }
+}
+
+.animate-logo-turq-upper {
+  animation: logoTurqPulse 2.6s ease-in-out infinite;
+}
+
+.animate-logo-turq-lower {
+  animation: logoTurqPulse 2.6s ease-in-out infinite 0.65s;
+}
+
+/* 7. Gloss Sheen Sweep across Emblem Badge */
+@keyframes logoSheen {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  30%, 100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.animate-logo-sheen {
+  animation: logoSheen 3.6s ease-in-out infinite;
+}
+
+/* 8. Acoustic Soundwave Ripples */
+@keyframes logoRipple {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.animate-logo-ripple {
+  animation: logoRipple 2.8s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+.animate-logo-ripple-delayed {
+  animation: logoRipple 2.8s cubic-bezier(0, 0.2, 0.8, 1) infinite 1.4s;
+}
+
+/* 9. Overall Floating Levitation */
+@keyframes logoFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.025);
+  }
+}
+
+.animate-logo-float {
+  animation: logoFloat 3.4s ease-in-out infinite;
+}
