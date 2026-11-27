@@ -177,14 +177,14 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <div className="flex flex-col">
           <div className="flex items-center gap-1.5">
             <span className="text-lg font-black tracking-tight text-white leading-none">
-              Talk<span className="text-cyan-400">Frame</span>
+              Mind<span className="text-cyan-400">Links</span>
             </span>
             <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-sm">
               LIVE
             </span>
           </div>
           <span className="text-[10px] text-slate-400 font-medium tracking-wide">
-            Voice to Concept Framework
+            Connect Ideas
           </span>
         </div>
       )}

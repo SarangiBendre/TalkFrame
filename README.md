@@ -1,16 +1,16 @@
-# TalkFrame Live • Voice to Concept Framework Teaching Canvas
+# MindLinks • Connect Ideas
 
 A real-time, voice-driven live concept-mapping assistant built for educators recording video lessons, live streams, and course tutorials. It eliminates the cognitive split between looking at notes, speaking naturally, and drawing diagrams by listening to spoken explanations in real time and automatically generating structured concept maps, sequential pipelines, and comparison matrices on screen.
 
 ---
 
-## 🌟 Name: TalkFrame (Simple + Creative + Significant)
+## 🌟 Name: MindLinks (Connect Ideas)
 
-- **Talk**: You explain naturally with your voice into the microphone.
-- **Frame**: The system generates a structured concept *framework*, diagrammatic structure, and visual hierarchy.
-- **Easy to Pronounce**: Simple two-syllable compound: **"Talk-Frame"** (`/tɔːk freɪm/`).
-- **Creative & Significant**: Connects speech delivery directly to cognitive structural frameworks!
-- **Tagline**: *Voice to Concept Framework*
+- **Mind**: Focuses on thinking, understanding, and cognitive conceptualization.
+- **Links**: Represents dynamic nodes, relations, and visual connections forming in real time.
+- **Easy to Pronounce**: **"Mind-Links"** (`/maɪnd lɪŋks/`).
+- **Creative & Significant**: Seamlessly links spoken words into crystal-clear structural models!
+- **Tagline**: *Connect Ideas*
 
 ---
 

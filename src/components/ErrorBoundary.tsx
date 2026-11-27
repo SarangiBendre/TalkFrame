@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const blob = new Blob([report], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.download = `talkframe-error-report-${Date.now()}.json`;
+    link.download = `mindlinks-error-report-${Date.now()}.json`;
     link.href = url;
     link.click();
     URL.revokeObjectURL(url);
@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 Canvas Recovery Mode
               </h2>
               <p className="text-sm text-slate-400 max-w-md leading-relaxed">
-                TalkFrame caught an unexpected rendering anomaly. Your session data is safely logged and can be restored.
+                MindLinks caught an unexpected rendering anomaly. Your session data is safely logged and can be restored.
               </p>
             </div>
 

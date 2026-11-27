@@ -6,7 +6,7 @@ export const DEFAULT_USERS: Record<UserRole, UserProfile> = {
   user: {
     id: 'usr-educator-01',
     name: 'Prof. Sarah Jenkins',
-    email: 'sarah.jenkins@talkframe.edu',
+    email: 'sarah.jenkins@mindlinks.edu',
     role: 'user',
     avatar: '👩‍🏫',
     createdAt: Date.now() - 86400000 * 30,
@@ -14,7 +14,7 @@ export const DEFAULT_USERS: Record<UserRole, UserProfile> = {
   admin: {
     id: 'adm-root-01',
     name: 'System Administrator',
-    email: 'admin@talkframe.io',
+    email: 'admin@mindlinks.io',
     role: 'admin',
     avatar: '🛡️',
     createdAt: Date.now() - 86400000 * 90,

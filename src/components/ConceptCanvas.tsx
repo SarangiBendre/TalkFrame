@@ -889,7 +889,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                 fill={isLight ? '#0f172a' : '#ffffff'}
                 className="animate-iphone-hello drop-shadow-md"
               >
-                talkframe
+                mindlinks
               </text>
             </svg>
             <div className="w-14 h-1 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 mt-0.5 opacity-80 animate-pulse" />
@@ -898,12 +898,19 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
           {/* Gentle blur-to-focus typography reveal */}
           <div className="animate-hello-fade flex flex-col items-center">
             <h3
-              className={`text-xl sm:text-2xl font-bold mb-2 tracking-tight ${
+              className={`text-xl sm:text-2xl font-bold mb-1 tracking-tight ${
                 isLight ? 'text-slate-800' : 'text-slate-200'
               }`}
             >
-              Live Teaching Canvas Ready
+              Connect Ideas
             </h3>
+            <p
+              className={`text-xs sm:text-sm font-medium mb-2 tracking-wide ${
+                isLight ? 'text-cyan-700' : 'text-cyan-400'
+              }`}
+            >
+              Live Teaching Canvas Ready
+            </p>
             <p
               className={`text-xs sm:text-sm max-w-md mb-5 leading-relaxed text-center ${
                 isLight ? 'text-slate-600' : 'text-slate-400'

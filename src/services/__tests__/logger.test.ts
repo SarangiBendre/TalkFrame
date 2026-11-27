@@ -27,7 +27,7 @@ describe('LoggerService (Diagnostics & Telemetry Ring-Buffer)', () => {
     const reportStr = logger.exportDiagnostics();
     expect(typeof reportStr).toBe('string');
     const parsed = JSON.parse(reportStr);
-    expect(parsed.platform).toBe('TalkFrame');
+    expect(parsed.platform).toBe('MindLinks');
     expect(Array.isArray(parsed.logs)).toBe(true);
   });
 });

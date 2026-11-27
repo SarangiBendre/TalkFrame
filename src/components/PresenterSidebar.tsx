@@ -429,7 +429,7 @@ export const PresenterSidebar: React.FC<PresenterSidebarProps> = ({
                 <Sparkles className="w-4 h-4 text-cyan-400" /> Natural Speech Triggers
               </h4>
               <p className="text-slate-300 text-[11px] leading-relaxed">
-                Speak naturally as you explain lessons to your class! TalkFrame listens for structural indicators and formats diagrams automatically.
+                Speak naturally as you explain lessons to your class! MindLinks listens for structural indicators and formats diagrams automatically.
               </p>
             </div>
 

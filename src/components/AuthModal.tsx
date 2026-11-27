@@ -72,7 +72,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-white text-base">
-                {isSignUp ? 'Create TalkFrame Account' : 'Sign In to TalkFrame'}
+                {isSignUp ? 'Create MindLinks Account' : 'Sign In to MindLinks'}
               </h3>
               <p className="text-xs text-slate-400">
                 {role === 'admin' ? 'Administrator Portal Access' : 'Educator & Presenter Portal'}

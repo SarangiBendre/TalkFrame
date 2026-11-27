@@ -53,7 +53,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
     {
       id: 'm1',
       sender: 'assistant',
-      text: "👋 Hi! I'm your TalkFrame Teaching Assistant. I'm here to help you turn natural speech into crystal-clear visual concept frameworks.",
+      text: "👋 Hi! I'm your MindLinks Teaching Assistant. I'm here to help you connect ideas and turn natural speech into crystal-clear visual concept frameworks.",
       quickPrompts: [
         'How should I speak for best diagrams?',
         'How do I use OBS green screen?',
@@ -94,7 +94,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
         quickPrompts = ['Show speech formulas', 'Try an example on canvas'];
       } else if (lower.includes('obs') || lower.includes('stream') || lower.includes('green screen') || lower.includes('chroma')) {
         replyText =
-          "To stream TalkFrame with OBS Studio:\n\n" +
+          "To stream MindLinks with OBS Studio:\n\n" +
           "1. Open **Settings** or **More Options (⋮)** in the top bar and toggle **OBS Chroma Green Mode**.\n" +
           "2. In OBS, add a **Window Capture** source pointing to your browser.\n" +
           "3. Right-click the source in OBS ➔ **Filters** ➔ Add **Chroma Key** (Key Color: Green).\n" +
@@ -124,7 +124,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
         );
       } else {
         replyText =
-          `I can help you with that! TalkFrame is actively tracking ${nodeCount} concepts on your canvas. You can speak into your microphone, switch layouts, or use the Generator tab above to instantly diagram any topic.`;
+          `I can help you with that! MindLinks is actively tracking ${nodeCount} concepts on your canvas. You can speak into your microphone, switch layouts, or use the Generator tab above to instantly diagram any topic.`;
         quickPrompts = [
           'How should I speak for best diagrams?',
           'How do I use OBS green screen?',
@@ -310,7 +310,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
                 type="text"
                 value={inputQuestion}
                 onChange={(e) => setInputQuestion(e.target.value)}
-                placeholder="Ask assistant anything about TalkFrame..."
+                placeholder="Ask assistant anything about MindLinks..."
                 className="flex-1 text-xs py-2 px-3 bg-slate-900 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 outline-none focus:border-cyan-500 transition"
               />
               <button
@@ -333,7 +333,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
                 <span>Natural Speech Formulas</span>
               </h4>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                TalkFrame analyzes pause boundaries and sentence clauses. Use these spoken patterns for instant, beautiful diagrams:
+                MindLinks analyzes pause boundaries and sentence clauses. Use these spoken patterns for instant, beautiful diagrams:
               </p>
             </div>
 
@@ -415,7 +415,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
                 <span>Instant Concept Generator</span>
               </h4>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Type or paste any lesson notes, lecture points, or paragraphs below. TalkFrame will extract key concepts and automatically layout the visual diagram.
+                Type or paste any lesson notes, lecture points, or paragraphs below. MindLinks will extract key concepts and automatically layout the visual diagram.
               </p>
             </div>
 
