@@ -1,0 +1,579 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import type {
+  ConceptNode,
+  ConceptEdge,
+  LayoutMode,
+  PresentationMode,
+  TranscriptSegment,
+  LectureScenario,
+  NodeType,
+} from './types';
+import { speechEngine } from './services/speechService';
+import { nlpExtractor } from './services/nlpExtractor';
+import { geminiService } from './services/geminiService';
+import { exportService } from './services/exportService';
+import { persistenceService } from './services/persistenceService';
+import { toastService } from './services/toastService';
+import { ConceptCanvas } from './components/ConceptCanvas';
+import { PresenterHeader } from './components/PresenterHeader';
+import { PresenterSidebar } from './components/PresenterSidebar';
+import { SettingsModal } from './components/SettingsModal';
+import { AddNodeModal } from './components/AddNodeModal';
+import { ShortcutsModal } from './components/ShortcutsModal';
+import { NodeInspector } from './components/NodeInspector';
+import { ToastContainer } from './components/ToastContainer';
+
+export function App() {
+  // Graph State
+  const [nodes, setNodes] = useState<ConceptNode[]>([]);
+  const [edges, setEdges] = useState<ConceptEdge[]>([]);
+  const [history, setHistory] = useState<{ nodes: ConceptNode[]; edges: ConceptEdge[] }[]>([]);
+  const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
+
+  // Speech & Transcript State
+  const [isListening, setIsListening] = useState<boolean>(false);
+  const [interimTranscript, setInterimTranscript] = useState<string>('');
+  const [transcriptHistory, setTranscriptHistory] = useState<TranscriptSegment[]>([]);
+  const [audioLevel, setAudioLevel] = useState<number>(0);
+  const [frequencies, setFrequencies] = useState<number[]>([0, 0, 0, 0, 0, 0, 0, 0]);
+  const [isPausedAutoDrawing, setIsPausedAutoDrawing] = useState<boolean>(false);
+
+  // Presentation & Layout Controls
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('auto');
+  const [presentationMode, setPresentationMode] = useState<PresentationMode>('side-by-side');
+  const [theme, setTheme] = useState<'dark' | 'light' | 'chroma'>('dark');
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+
+  // Simulator & Preset State
+  const [isSimulating, setIsSimulating] = useState<boolean>(false);
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>('databases');
+  const simTimeoutRef = useRef<any>(null);
+
+  // Engine & Modals
+  const [engineMode, setEngineMode] = useState<'local' | 'gemini'>(
+    geminiService.hasApiKey() ? 'gemini' : 'local'
+  );
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [isAddNodeOpen, setIsAddNodeOpen] = useState<boolean>(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
+  const [targetParentIdForAdd, setTargetParentIdForAdd] = useState<string | undefined>(undefined);
+
+  // Synchronize ref states for asynchronous speech callbacks
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  const edgesRef = useRef(edges);
+  edgesRef.current = edges;
+  const isPausedRef = useRef(isPausedAutoDrawing);
+  isPausedRef.current = isPausedAutoDrawing;
+  const engineModeRef = useRef(engineMode);
+  engineModeRef.current = engineMode;
+
+  // Session Recovery on Mount (Fault Tolerance)
+  useEffect(() => {
+    const saved = persistenceService.loadSavedSession();
+    if (saved && (saved.nodes.length > 0 || saved.transcriptHistory.length > 0)) {
+      setNodes(saved.nodes);
+      setEdges(saved.edges);
+      setTranscriptHistory(saved.transcriptHistory);
+      if (saved.layoutMode) {
+        setLayoutMode(saved.layoutMode);
+      }
+      toastService.info(
+        'Session Restored',
+        `Recovered ${saved.nodes.length} nodes from previous lecture.`
+      );
+    }
+  }, []);
+
+  // Continuous Auto-Save to Persistent Storage
+  useEffect(() => {
+    if (nodes.length > 0 || transcriptHistory.length > 0) {
+      persistenceService.queueAutoSave(nodes, edges, transcriptHistory, layoutMode);
+    }
+  }, [nodes, edges, transcriptHistory, layoutMode]);
+
+  /**
+   * Process a confirmed spoken sentence into graph concepts
+   */
+  const processSentence = useCallback(
+    async (text: string) => {
+      if (!text.trim()) return;
+
+      // If educator paused auto-drawing, log the transcript but don't mutate graph
+      if (isPausedRef.current) {
+        setTranscriptHistory((prev) => [
+          {
+            id: `ts-${Date.now()}`,
+            text: text.trim(),
+            timestamp: Date.now(),
+            extractedCount: 0,
+            patternType: 'paused',
+            isConfirmed: true,
+          },
+          ...prev,
+        ]);
+        return;
+      }
+
+      // Save previous state for Undo
+      setHistory((prev) => [...prev.slice(-15), { nodes: nodesRef.current, edges: edgesRef.current }]);
+
+      let result: any = null;
+
+      // Use Gemini AI if configured and requested
+      if (engineModeRef.current === 'gemini' && geminiService.hasApiKey()) {
+        try {
+          result = await geminiService.extractWithGemini(text, nodesRef.current, edgesRef.current);
+        } catch (e) {
+          console.warn('Gemini extraction failed, falling back to local NLP:', e);
+        }
+      }
+
+      // Fallback or default to local high-speed NLP rule engine
+      if (!result) {
+        result = nlpExtractor.extract(text, nodesRef.current, edgesRef.current);
+      }
+
+      if (result && (result.nodes.length > 0 || result.edges.length > 0)) {
+        // Merge nodes avoiding duplicate labels/IDs
+        setNodes((currentNodes) => {
+          const merged = [...currentNodes];
+          result.nodes.forEach((newNode: ConceptNode) => {
+            const existingIdx = merged.findIndex(
+              (n) => n.id === newNode.id || n.label.toLowerCase() === newNode.label.toLowerCase()
+            );
+            if (existingIdx >= 0) {
+              // Update existing
+              merged[existingIdx] = { ...merged[existingIdx], ...newNode };
+            } else {
+              merged.push(newNode);
+            }
+          });
+          return merged;
+        });
+
+        // Merge edges avoiding duplicate source-target links
+        setEdges((currentEdges) => {
+          const merged = [...currentEdges];
+          result.edges.forEach((newEdge: ConceptEdge) => {
+            const hasEdge = merged.some(
+              (e) =>
+                (e.source === newEdge.source && e.target === newEdge.target) ||
+                (e.source === newEdge.target && e.target === newEdge.source && e.relationType === 'comparison')
+            );
+            if (!hasEdge) {
+              merged.push(newEdge);
+            }
+          });
+          return merged;
+        });
+
+        // Record in transcript log
+        setTranscriptHistory((prev) => [
+          {
+            id: `ts-${Date.now()}`,
+            text: text.trim(),
+            timestamp: Date.now(),
+            extractedCount: result.nodes.length,
+            patternType: result.detectedPattern,
+            isConfirmed: true,
+          },
+          ...prev,
+        ]);
+      } else {
+        // Log sentence even if no structural concepts were detected
+        setTranscriptHistory((prev) => [
+          {
+            id: `ts-${Date.now()}`,
+            text: text.trim(),
+            timestamp: Date.now(),
+            extractedCount: 0,
+            patternType: 'general',
+            isConfirmed: true,
+          },
+          ...prev,
+        ]);
+      }
+    },
+    []
+  );
+
+  // Initialize Speech Engine Callbacks
+  useEffect(() => {
+    speechEngine.setCallbacks({
+      onInterim: (text) => setInterimTranscript(text),
+      onSegmentConfirmed: (text) => {
+        setInterimTranscript('');
+        processSentence(text);
+      },
+      onAudioLevel: (level, freqs) => {
+        setAudioLevel(level);
+        setFrequencies(freqs);
+      },
+      onStatusChange: (listening) => setIsListening(listening),
+      onError: (msg) => {
+        console.warn('Speech Engine Warning:', msg);
+      },
+    });
+
+    return () => {
+      speechEngine.stop();
+      if (simTimeoutRef.current) clearTimeout(simTimeoutRef.current);
+    };
+  }, [processSentence]);
+
+  // Keyboard shortcut listener (Ctrl+Z to Undo, Space to pause draw, Esc to close)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') {
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        handleUndo();
+      }
+
+      if (e.key === ' ' && isListening) {
+        e.preventDefault();
+        setIsPausedAutoDrawing((p) => !p);
+      }
+
+      if (e.key === 'Escape') {
+        setFocusedNodeId(null);
+        setIsSettingsOpen(false);
+        setIsAddNodeOpen(false);
+        setIsShortcutsOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [history, isListening]);
+
+  // Mic Toggle
+  const handleToggleMic = async () => {
+    if (isSimulating) {
+      handleStopSimulation();
+    }
+
+    if (isListening) {
+      speechEngine.stop();
+    } else {
+      await speechEngine.startMicrophone();
+    }
+  };
+
+  // Undo Last Node or Edit
+  const handleUndo = () => {
+    if (history.length === 0) return;
+    const previousState = history[history.length - 1];
+    setHistory((prev) => prev.slice(0, -1));
+    setNodes(previousState.nodes);
+    setEdges(previousState.edges);
+    toastService.info('Undone', 'Restored previous diagram state.');
+  };
+
+  // Clear All
+  const handleClearCanvas = () => {
+    if (nodes.length === 0) return;
+    setHistory((prev) => [...prev, { nodes, edges }]);
+    setNodes([]);
+    setEdges([]);
+    setFocusedNodeId(null);
+    nlpExtractor.resetMemory();
+    persistenceService.clearSession();
+    toastService.info('Canvas Cleared', 'Press Ctrl+Z if you need to undo.');
+  };
+
+  // Node modifications from canvas
+  const handleDeleteNode = (nodeId: string) => {
+    setHistory((prev) => [...prev, { nodes, edges }]);
+    setNodes((prev) => prev.filter((n) => n.id !== nodeId));
+    setEdges((prev) => prev.filter((e) => e.source !== nodeId && e.target !== nodeId));
+    if (focusedNodeId === nodeId) setFocusedNodeId(null);
+  };
+
+  const handleUpdateNodeLabel = (nodeId: string, newLabel: string) => {
+    setNodes((prev) =>
+      prev.map((n) => (n.id === nodeId ? { ...n, label: newLabel } : n))
+    );
+  };
+
+  const handleOpenAddChild = (parentId: string) => {
+    setTargetParentIdForAdd(parentId);
+    setIsAddNodeOpen(true);
+  };
+
+  const handleAddManualNode = (customNode: {
+    label: string;
+    type: NodeType;
+    parentId?: string;
+    edgeLabel?: string;
+  }) => {
+    setHistory((prev) => [...prev, { nodes, edges }]);
+
+    const newNodeId = `manual-${Date.now()}`;
+    const newNode: ConceptNode = {
+      id: newNodeId,
+      label: customNode.label,
+      type: customNode.type,
+      depth: customNode.parentId ? 1 : 0,
+      createdAt: Date.now(),
+      color: getNodeColor(customNode.type),
+    };
+
+    setNodes((prev) => [...prev, newNode]);
+
+    if (customNode.parentId) {
+      setEdges((prev) => [
+        ...prev,
+        {
+          id: `edge-${customNode.parentId}-${newNodeId}`,
+          source: customNode.parentId!,
+          target: newNodeId,
+          relationType: 'parent-child',
+          label: customNode.edgeLabel || 'relates to',
+        },
+      ]);
+    }
+
+    setTargetParentIdForAdd(undefined);
+  };
+
+  // Simulation Engine (Streams lecture sentence-by-sentence with realistic pauses)
+  const handleStartSimulation = (scenario: LectureScenario) => {
+    handleStopSimulation();
+    speechEngine.stop();
+
+    setIsSimulating(true);
+    setActiveScenarioId(scenario.id);
+    if (scenario.defaultLayout) {
+      setLayoutMode(scenario.defaultLayout);
+    }
+
+    let sentenceIdx = 0;
+
+    const playNextSentence = () => {
+      if (sentenceIdx >= scenario.sentences.length) {
+        setIsSimulating(false);
+        setInterimTranscript('');
+        setAudioLevel(0);
+        setFrequencies([0, 0, 0, 0, 0, 0, 0, 0]);
+        return;
+      }
+
+      const item = scenario.sentences[sentenceIdx];
+      const words = item.text.split(' ');
+      let wordIdx = 0;
+
+      // Stream words one-by-one to simulate real-time typing
+      const streamWords = () => {
+        if (wordIdx <= words.length) {
+          const currentChunk = words.slice(0, wordIdx).join(' ');
+          setInterimTranscript(currentChunk);
+
+          // Simulate audio equalizer activity
+          const simVolume = 45 + Math.random() * 35;
+          setAudioLevel(simVolume);
+          setFrequencies([
+            simVolume * 0.9,
+            simVolume * 1.1,
+            simVolume * 0.7,
+            simVolume * 1.2,
+            simVolume * 0.8,
+            simVolume * 1.0,
+            simVolume * 0.6,
+            simVolume * 0.85,
+          ]);
+
+          wordIdx++;
+          simTimeoutRef.current = setTimeout(streamWords, 85);
+        } else {
+          // Pause and confirm sentence
+          setInterimTranscript('');
+          setAudioLevel(0);
+          setFrequencies([0, 0, 0, 0, 0, 0, 0, 0]);
+          processSentence(item.text);
+
+          sentenceIdx++;
+          simTimeoutRef.current = setTimeout(playNextSentence, item.pauseAfterMs || 1400);
+        }
+      };
+
+      streamWords();
+    };
+
+    playNextSentence();
+  };
+
+  const handleStopSimulation = () => {
+    if (simTimeoutRef.current) {
+      clearTimeout(simTimeoutRef.current);
+      simTimeoutRef.current = null;
+    }
+    setIsSimulating(false);
+    setInterimTranscript('');
+    setAudioLevel(0);
+    setFrequencies([0, 0, 0, 0, 0, 0, 0, 0]);
+  };
+
+  return (
+    <div
+      className={`w-screen h-screen flex flex-col overflow-hidden font-sans ${
+        theme === 'chroma' ? 'bg-[#00ff00]' : 'bg-[#070b14]'
+      }`}
+    >
+      {/* Top Navigation Bar */}
+      <PresenterHeader
+        isListening={isListening || isSimulating}
+        audioLevel={audioLevel}
+        frequencies={frequencies}
+        isPausedAutoDrawing={isPausedAutoDrawing}
+        layoutMode={layoutMode}
+        presentationMode={presentationMode}
+        theme={theme}
+        canUndo={history.length > 0}
+        onToggleMic={handleToggleMic}
+        onTogglePauseAutoDrawing={() => {
+          setIsPausedAutoDrawing((p) => {
+            const next = !p;
+            if (next) {
+              toastService.warning('Auto-Draw Paused', 'Speak freely without adding diagram nodes.');
+            } else {
+              toastService.success('Auto-Draw Resumed', 'Listening and diagramming active.');
+            }
+            return next;
+          });
+        }}
+        onUndo={handleUndo}
+        onClearCanvas={handleClearCanvas}
+        onChangeLayoutMode={(m) => setLayoutMode(m)}
+        onChangePresentationMode={(pm) => setPresentationMode(pm)}
+        onChangeTheme={(th) => setTheme(th)}
+        onExportPNG={() => exportService.exportAsPNG(nodes, edges, layoutMode, 'talkframe-concept-map')}
+        onExportSVG={() => exportService.exportAsSVG(nodes, edges, layoutMode, 'talkframe-concept-map')}
+        onExportJSON={() => exportService.exportAsJSON(nodes, edges, layoutMode, 'talkframe-concept-map')}
+        onExportNotes={() =>
+          exportService.exportLectureNotes(
+            'TalkFrame Live Lecture Concept Map',
+            nodes,
+            edges,
+            transcriptHistory
+          )
+        }
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenManualAdd={() => {
+          setTargetParentIdForAdd(undefined);
+          setIsAddNodeOpen(true);
+        }}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
+      />
+
+      {/* Main Workspace Area */}
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Presenter Teleprompter & Transcript Sidebar */}
+        {presentationMode === 'side-by-side' && (
+          <PresenterSidebar
+            transcriptHistory={transcriptHistory}
+            interimTranscript={interimTranscript}
+            isListening={isListening}
+            isSimulating={isSimulating}
+            activeScenarioId={activeScenarioId}
+            isOpen={isSidebarOpen}
+            onToggleOpen={() => setIsSidebarOpen((o) => !o)}
+            onStartSimulation={handleStartSimulation}
+            onStopSimulation={handleStopSimulation}
+            onSubmitManualText={(text) => {
+              setInterimTranscript(text);
+              setTimeout(() => {
+                setInterimTranscript('');
+                processSentence(text);
+              }, 400);
+            }}
+            onSelectScenario={(sc) => setActiveScenarioId(sc.id)}
+          />
+        )}
+
+        {/* Live Visual Canvas */}
+        <main className="flex-1 h-full relative">
+          <ConceptCanvas
+            nodes={nodes}
+            edges={edges}
+            layoutMode={layoutMode}
+            theme={theme}
+            focusedNodeId={focusedNodeId}
+            interimTranscript={interimTranscript}
+            isListening={isListening || isSimulating}
+            onFocusNode={(id) => setFocusedNodeId(id)}
+            onDeleteNode={handleDeleteNode}
+            onUpdateNodeLabel={handleUpdateNodeLabel}
+            onAddChildNode={handleOpenAddChild}
+          />
+
+          {/* Interactive Node Inspector Drawer */}
+          <NodeInspector
+            nodeId={focusedNodeId}
+            nodes={nodes}
+            edges={edges}
+            onClose={() => setFocusedNodeId(null)}
+            onAddChild={handleOpenAddChild}
+            onDeleteNode={handleDeleteNode}
+          />
+        </main>
+      </div>
+
+      {/* Engine & Gemini Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        engineMode={engineMode}
+        onChangeEngineMode={(mode) => setEngineMode(mode)}
+      />
+
+      {/* Manual Concept Node Insertion Modal */}
+      <AddNodeModal
+        isOpen={isAddNodeOpen}
+        onClose={() => {
+          setIsAddNodeOpen(false);
+          setTargetParentIdForAdd(undefined);
+        }}
+        existingNodes={nodes}
+        defaultParentId={targetParentIdForAdd}
+        onAddNode={handleAddManualNode}
+      />
+
+      {/* Keyboard Shortcuts & Presenter Guide Modal */}
+      <ShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
+      />
+
+      {/* Production Toast Notifications */}
+      <ToastContainer />
+    </div>
+  );
+}
+
+function getNodeColor(type: NodeType): string {
+  switch (type) {
+    case 'root':
+      return '#6366f1';
+    case 'category':
+      return '#3b82f6';
+    case 'step':
+      return '#10b981';
+    case 'comparison':
+      return '#06b6d4';
+    case 'cause':
+      return '#f43f5e';
+    case 'effect':
+      return '#fbbf24';
+    case 'property':
+      return '#38bdf8';
+    default:
+      return '#a855f7';
+  }
+}
+
+export default App;
