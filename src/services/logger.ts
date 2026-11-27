@@ -87,6 +87,10 @@ export class LoggerService {
     );
   }
 
+  public exportLogs(): string {
+    return this.exportDiagnostics();
+  }
+
   private sanitizeData(data: unknown): unknown {
     try {
       if (typeof data === 'string' && data.length > 500) {

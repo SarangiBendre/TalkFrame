@@ -101,8 +101,9 @@ export class LayoutEngine {
       const dagreNode = g.node(node.id);
       const dimensions = this.getNodeDimensions(node);
 
-      const x = dagreNode ? dagreNode.x : 200;
-      const y = dagreNode ? dagreNode.y : 200;
+      // Prioritize manual user drag position if set, otherwise use Dagre computed coordinate
+      const x = typeof node.x === 'number' ? node.x : dagreNode ? dagreNode.x : 200;
+      const y = typeof node.y === 'number' ? node.y : dagreNode ? dagreNode.y : 200;
 
       minX = Math.min(minX, x - dimensions.width / 2);
       maxX = Math.max(maxX, x + dimensions.width / 2);

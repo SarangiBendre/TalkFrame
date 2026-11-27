@@ -62,6 +62,36 @@ export interface ExtractionResult {
   explanation: string;
 }
 
+export type UserRole = 'user' | 'admin';
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  avatar?: string;
+  createdAt: number;
+}
+
+export interface LectureHistoryItem {
+  id: string;
+  title: string;
+  subject?: string;
+  createdAt: number;
+  durationSecs: number;
+  nodes: ConceptNode[];
+  edges: ConceptEdge[];
+  transcriptHistory: TranscriptSegment[];
+  layoutMode: LayoutMode;
+  nodeCount: number;
+  wordCount: number;
+  thumbnailColor?: string;
+  backgroundColor?: string;
+  gridStyle?: 'dots' | 'grid' | 'none';
+  authorRole?: UserRole;
+  authorName?: string;
+}
+
 export interface LectureScenario {
   id: string;
   title: string;

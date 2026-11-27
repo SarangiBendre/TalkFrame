@@ -7,6 +7,8 @@ import type {
   TranscriptSegment,
   LectureScenario,
   NodeType,
+  UserProfile,
+  LectureHistoryItem,
 } from './types';
 import { speechEngine } from './services/speechService';
 import { nlpExtractor } from './services/nlpExtractor';
@@ -14,6 +16,8 @@ import { geminiService } from './services/geminiService';
 import { exportService } from './services/exportService';
 import { persistenceService } from './services/persistenceService';
 import { toastService } from './services/toastService';
+import { authService } from './services/authService';
+import { historyService } from './services/historyService';
 import { ConceptCanvas } from './components/ConceptCanvas';
 import { PresenterHeader } from './components/PresenterHeader';
 import { PresenterSidebar } from './components/PresenterSidebar';
@@ -23,8 +27,15 @@ import { ShortcutsModal } from './components/ShortcutsModal';
 import { NodeInspector } from './components/NodeInspector';
 import { ToastContainer } from './components/ToastContainer';
 import { TeachingAssistant } from './components/TeachingAssistant';
+import { AuthModal } from './components/AuthModal';
+import { HistoryModal } from './components/HistoryModal';
 
 export function App() {
+  // Auth & Roles State
+  const [currentUser, setCurrentUser] = useState<UserProfile>(() => authService.getCurrentUser());
+  const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
+
   // Graph State
   const [nodes, setNodes] = useState<ConceptNode[]>([]);
   const [edges, setEdges] = useState<ConceptEdge[]>([]);
@@ -118,6 +129,14 @@ export function App() {
       );
     }
   }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle]);
+
+  // Subscribe to Authentication and Role changes
+  useEffect(() => {
+    const unsub = authService.subscribe((user) => {
+      setCurrentUser(user);
+    });
+    return unsub;
+  }, []);
 
   /**
    * Process a confirmed spoken sentence into graph concepts
@@ -445,14 +464,77 @@ export function App() {
     setFrequencies([0, 0, 0, 0, 0, 0, 0, 0]);
   };
 
+  // Reposition node interactively when dragged by user
+  const handleUpdateNodePosition = useCallback((nodeId: string, x: number, y: number) => {
+    setNodes((prev) =>
+      prev.map((node) => (node.id === nodeId ? { ...node, x, y } : node))
+    );
+  }, []);
+
+  // Quick manual add/generate concept handler
+  const handleManualAddConcept = useCallback((text: string) => {
+    if (!text.trim()) return;
+    const trimmed = text.trim();
+    if (trimmed.split(' ').length > 2) {
+      setInterimTranscript(trimmed);
+      setTimeout(() => {
+        setInterimTranscript('');
+        processSentence(trimmed);
+      }, 300);
+    } else {
+      const newNode: ConceptNode = {
+        id: `node-${Date.now()}`,
+        label: trimmed,
+        type: 'entity',
+        depth: 1,
+        createdAt: Date.now(),
+        color: '#06b6d4',
+      };
+      setNodes((prev) => [...prev, newNode]);
+      toastService.success('Concept Added', `Added "${trimmed}" to canvas.`);
+    }
+  }, [processSentence]);
+
+  // Restore past session from Lecture History
+  const handleRestoreSession = useCallback((session: LectureHistoryItem) => {
+    setNodes(session.nodes);
+    setEdges(session.edges);
+    setTranscriptHistory(session.transcriptHistory);
+    if (session.layoutMode) setLayoutMode(session.layoutMode);
+    if (session.backgroundColor) setBackgroundColor(session.backgroundColor);
+    if (session.gridStyle) setGridStyle(session.gridStyle);
+    toastService.success(
+      'Lecture Restored',
+      `Restored "${session.title}" (${session.nodes.length} concepts).`
+    );
+  }, []);
+
+  // Save current lecture to History
+  const handleSaveCurrentSession = useCallback((title: string) => {
+    const saved = historyService.saveSession({
+      title,
+      nodes,
+      edges,
+      transcriptHistory,
+      layoutMode,
+      backgroundColor,
+      gridStyle,
+      authorRole: currentUser.role,
+      authorName: currentUser.name,
+    });
+    toastService.success('Lecture Saved', `Saved "${saved.title}" to history.`);
+    return saved;
+  }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle, currentUser]);
+
   return (
     <div
-      className={`w-screen h-screen flex flex-col overflow-hidden font-sans ${
+      className={`w-screen h-screen max-w-[100vw] flex flex-col overflow-x-hidden overflow-y-hidden font-sans select-none ${
         theme === 'chroma' ? 'bg-[#00ff00]' : 'bg-[#070b14]'
       }`}
     >
       {/* Top Navigation Bar */}
       <PresenterHeader
+        currentUser={currentUser}
         isListening={isListening || isSimulating}
         audioLevel={audioLevel}
         frequencies={frequencies}
@@ -511,10 +593,12 @@ export function App() {
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenAssistant={() => setIsAssistantOpen(true)}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenHistory={() => setIsHistoryOpen(true)}
       />
 
       {/* Main Workspace Area */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative max-w-full">
         {/* Presenter Teleprompter & Transcript Sidebar */}
         {presentationMode === 'side-by-side' && (
           <PresenterSidebar
@@ -535,11 +619,12 @@ export function App() {
               }, 400);
             }}
             onSelectScenario={(sc) => setActiveScenarioId(sc.id)}
+            onOpenHistory={() => setIsHistoryOpen(true)}
           />
         )}
 
         {/* Live Visual Canvas */}
-        <main className="flex-1 h-full relative">
+        <main className="flex-1 h-full relative overflow-hidden">
           <ConceptCanvas
             nodes={nodes}
             edges={edges}
@@ -565,6 +650,8 @@ export function App() {
             onFocusNode={(id) => setFocusedNodeId(id)}
             onDeleteNode={handleDeleteNode}
             onUpdateNodeLabel={handleUpdateNodeLabel}
+            onUpdateNodePosition={handleUpdateNodePosition}
+            onManualAddConcept={handleManualAddConcept}
             onAddChildNode={handleOpenAddChild}
             onClearCanvas={handleClearCanvas}
             onOpenAssistant={() => setIsAssistantOpen(true)}
@@ -582,10 +669,12 @@ export function App() {
         </main>
       </div>
 
-      {/* Studio Settings Modal */}
+      {/* Studio Settings Modal (Role-Gated User vs Admin) */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        userRole={currentUser.role}
+        onSwitchRole={(role) => authService.switchRole(role)}
         engineMode={engineMode}
         onChangeEngineMode={(mode) => setEngineMode(mode)}
         layoutMode={layoutMode}
@@ -593,6 +682,28 @@ export function App() {
         gridStyle={gridStyle}
         onChangeGridStyle={(style) => setGridStyle(style)}
         onClearCanvas={handleClearCanvas}
+      />
+
+      {/* User Sign In / Registration Modal & Role Switcher */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onSuccess={(user) => {
+          setCurrentUser(user);
+          setIsAuthOpen(false);
+        }}
+      />
+
+      {/* Lecture History & Archive Modal */}
+      <HistoryModal
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        onRestoreSession={handleRestoreSession}
+        currentNodes={nodes}
+        currentEdges={edges}
+        currentTranscripts={transcriptHistory}
+        currentLayout={layoutMode}
+        onSaveCurrentSession={handleSaveCurrentSession}
       />
 
       {/* AI Teaching Assistant Drawer */}

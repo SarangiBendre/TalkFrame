@@ -13,7 +13,8 @@ import {
   Gauge,
   CheckCircle2,
   ChevronLeft,
-  ChevronRight,
+  Menu,
+  History,
 } from 'lucide-react';
 
 interface PresenterSidebarProps {
@@ -28,6 +29,7 @@ interface PresenterSidebarProps {
   onStopSimulation: () => void;
   onSubmitManualText: (text: string) => void;
   onSelectScenario: (scenario: LectureScenario) => void;
+  onOpenHistory?: () => void;
 }
 
 export const PresenterSidebar: React.FC<PresenterSidebarProps> = ({
@@ -42,6 +44,7 @@ export const PresenterSidebar: React.FC<PresenterSidebarProps> = ({
   onStopSimulation,
   onSubmitManualText,
   onSelectScenario,
+  onOpenHistory,
 }) => {
   const [activeTab, setActiveTab] = useState<'scenarios' | 'transcript' | 'guide'>('scenarios');
   const [manualInput, setManualInput] = useState<string>('');
@@ -63,32 +66,96 @@ export const PresenterSidebar: React.FC<PresenterSidebarProps> = ({
 
   if (!isOpen) {
     return (
-      <div className="h-full border-r border-slate-800 bg-slate-950/80 flex flex-col items-center py-4 px-1.5 z-20">
+      <div className="h-full w-14 border-r border-slate-800 bg-slate-950/95 flex flex-col items-center py-3.5 px-1.5 z-20 space-y-3 select-none shrink-0">
+        {/* Hamburger Toggle Button */}
         <button
           onClick={onToggleOpen}
-          title="Open Presenter Console"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 transition shadow-lg"
+          title="Expand Presenter Console (Menu)"
+          className="p-2.5 rounded-xl bg-slate-900 border border-slate-700/80 text-cyan-400 hover:text-white hover:bg-slate-800 transition shadow-lg"
         >
-          <ChevronRight className="w-4 h-4" />
+          <Menu className="w-4 h-4" />
         </button>
+
+        <div className="w-8 h-[1px] bg-slate-800" />
+
+        {/* Icon Vertical Dock (Replaces Blank Bar) */}
+        <div className="flex flex-col items-center gap-2">
+          <button
+            onClick={() => {
+              setActiveTab('scenarios');
+              onToggleOpen();
+            }}
+            title="Lecture Presets"
+            className="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition"
+          >
+            <BookOpen className="w-4 h-4 text-indigo-400" />
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('transcript');
+              onToggleOpen();
+            }}
+            title="Live Transcript Buffer"
+            className="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition"
+          >
+            <FileText className="w-4 h-4 text-emerald-400" />
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveTab('guide');
+              onToggleOpen();
+            }}
+            title="Speech Patterns Guide"
+            className="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition"
+          >
+            <HelpCircle className="w-4 h-4 text-cyan-400" />
+          </button>
+
+          {onOpenHistory && (
+            <button
+              onClick={onOpenHistory}
+              title="Lecture History"
+              className="p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent hover:border-slate-800 transition"
+            >
+              <History className="w-4 h-4 text-purple-400" />
+            </button>
+          )}
+        </div>
+
+        {/* Bottom Status Dot */}
+        <div className="mt-auto flex flex-col items-center gap-1">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              isListening ? 'bg-red-500 animate-ping' : 'bg-slate-700'
+            }`}
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="w-[380px] h-full flex flex-col bg-slate-950/95 border-r border-slate-800/80 text-slate-200 select-none z-20 transition-all duration-300">
+    <div className="w-[380px] h-full flex flex-col bg-slate-950/95 border-r border-slate-800/80 text-slate-200 select-none z-20 transition-all duration-300 shrink-0">
       {/* Sidebar Header & Tab Switcher */}
       <div className="p-3.5 border-b border-slate-800/80 bg-slate-950">
         <div className="flex items-center justify-between mb-2.5">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            <button
+              onClick={onToggleOpen}
+              title="Minimize Console"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            >
+              <Menu className="w-4 h-4 text-cyan-400" />
+            </button>
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
               Presenter Console
             </h2>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-800 font-mono">
-              {totalNodesCreated} nodes generated
+              {totalNodesCreated} nodes
             </span>
             <button
               onClick={onToggleOpen}

@@ -36,6 +36,8 @@ interface ConceptCanvasProps {
   onFocusNode: (id: string | null) => void;
   onDeleteNode: (id: string) => void;
   onUpdateNodeLabel: (id: string, newLabel: string) => void;
+  onUpdateNodePosition?: (id: string, x: number, y: number) => void;
+  onManualAddConcept?: (text: string) => void;
   onAddChildNode?: (parentId: string) => void;
   onClearCanvas?: () => void;
   onOpenAssistant?: () => void;
@@ -56,6 +58,8 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   onFocusNode,
   onDeleteNode,
   onUpdateNodeLabel,
+  onUpdateNodePosition,
+  onManualAddConcept,
   onAddChildNode,
   onClearCanvas,
   onOpenAssistant,
@@ -68,6 +72,13 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState<string>('');
   const [showMinimap, setShowMinimap] = useState<boolean>(true);
+
+  // Manual concept typing & quick generator state
+  const [manualConceptInput, setManualConceptInput] = useState<string>('');
+
+  // Interactive Node Dragging state
+  const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
+  const dragNodeOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Manual zoom entry & dropdown state
   const [isEditingZoom, setIsEditingZoom] = useState<boolean>(false);
@@ -173,7 +184,37 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
     setIsZoomMenuOpen(false);
   };
 
+  // Start dragging a specific concept node
+  const handleNodeMouseDown = (e: React.MouseEvent, node: ConceptNode) => {
+    // If clicked on input, buttons, or action bar inside the node, ignore drag
+    if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('input')) {
+      return;
+    }
+    e.stopPropagation();
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const worldMouseX = (e.clientX - rect.left - offset.x) / scale;
+    const worldMouseY = (e.clientY - rect.top - offset.y) / scale;
+
+    setDraggingNodeId(node.id);
+    dragNodeOffsetRef.current = {
+      x: worldMouseX - (node.x ?? 0),
+      y: worldMouseY - (node.y ?? 0),
+    };
+  };
+
+  // Handle canvas pan & node repositioning
   const handleMouseMove = (e: React.MouseEvent) => {
+    if (draggingNodeId && containerRef.current && onUpdateNodePosition) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const worldMouseX = (e.clientX - rect.left - offset.x) / scale;
+      const worldMouseY = (e.clientY - rect.top - offset.y) / scale;
+      const targetX = Math.round(worldMouseX - dragNodeOffsetRef.current.x);
+      const targetY = Math.round(worldMouseY - dragNodeOffsetRef.current.y);
+      onUpdateNodePosition(draggingNodeId, targetX, targetY);
+      return;
+    }
+
     if (!isDragging) return;
     setOffset({
       x: e.clientX - dragStart.x,
@@ -183,6 +224,15 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
 
   const handleMouseUp = () => {
     setIsDragging(false);
+    setDraggingNodeId(null);
+  };
+
+  // Quick manual add/generate concept handler
+  const handleQuickAddConcept = () => {
+    if (manualConceptInput.trim() && onManualAddConcept) {
+      onManualAddConcept(manualConceptInput.trim());
+      setManualConceptInput('');
+    }
   };
 
   // Handle zoom wheel
@@ -424,14 +474,16 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
             <div
               key={node.id}
               onClick={() => onFocusNode(isFocused ? null : node.id)}
-              className={`interactive-node absolute group rounded-2xl p-3.5 flex flex-col justify-between transition-all duration-300 cursor-pointer shadow-xl animate-pop-in ${
+              onMouseDown={(e) => handleNodeMouseDown(e, node)}
+              title="Click to spotlight, drag anywhere to reposition"
+              className={`interactive-node absolute group rounded-2xl p-3.5 flex flex-col justify-between transition-shadow duration-300 cursor-grab active:cursor-grabbing shadow-xl animate-pop-in ${
                 isLight
                   ? 'bg-white/95 border-slate-300 text-slate-800 shadow-slate-300/60'
                   : 'bg-slate-900/95 border-slate-700/80 text-white backdrop-blur-md'
               } border ${
                 isFocused
                   ? 'ring-4 ring-cyan-500/80 shadow-cyan-500/30 scale-[1.04] z-30'
-                  : 'hover:border-cyan-400/60 hover:shadow-2xl hover:scale-[1.02] z-10'
+                  : 'hover:border-cyan-400/60 hover:shadow-2xl z-10'
               } ${isOtherDimmed ? 'opacity-35 blur-[0.2px]' : 'opacity-100'}`}
               style={{
                 left: `${node.x - node.width / 2}px`,
@@ -863,9 +915,37 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         </div>
       )}
 
+      {/* Floating Manual Concept Generation & Writing Bar */}
+      {onManualAddConcept && (
+        <div className="canvas-hud absolute bottom-5 left-1/2 -translate-x-1/2 max-w-lg w-[92%] sm:w-auto p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60 flex items-center gap-2 animate-pop-in">
+          <div className="flex items-center gap-2 px-3 py-1 bg-slate-900/90 rounded-xl border border-slate-700/70 flex-1">
+            <span className="text-sm select-none">✍️</span>
+            <input
+              type="text"
+              value={manualConceptInput}
+              onChange={(e) => setManualConceptInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleQuickAddConcept();
+              }}
+              placeholder="Type concept or phrase & press Enter..."
+              aria-label="Manual concept input"
+              className="bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 outline-none w-44 sm:w-64"
+            />
+          </div>
+          <button
+            onClick={handleQuickAddConcept}
+            title="Generate Concept onto Canvas"
+            className="px-3.5 py-1.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md transition shrink-0"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Generate</span>
+          </button>
+        </div>
+      )}
+
       {/* Floating Live Broadcast Subtitle Ribbon */}
       {isListening && interimTranscript && (
-        <div className="canvas-hud absolute bottom-6 left-1/2 -translate-x-1/2 max-w-lg w-auto px-4 py-2 rounded-2xl glass-panel shadow-2xl border border-cyan-500/50 text-center z-30 animate-pop-in pointer-events-none flex items-center gap-2.5">
+        <div className="canvas-hud absolute bottom-20 left-1/2 -translate-x-1/2 max-w-lg w-auto px-4 py-2 rounded-2xl glass-panel shadow-2xl border border-cyan-500/50 text-center z-30 animate-pop-in pointer-events-none flex items-center gap-2.5">
           <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0" />
           <p className="text-xs font-semibold text-cyan-200 tracking-wide line-clamp-2 italic">
             "{interimTranscript}..."

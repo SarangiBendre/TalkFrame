@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { LayoutMode, PresentationMode } from '../types';
+import type { LayoutMode, PresentationMode, UserProfile } from '../types';
 import { AudioVisualizer } from './AudioVisualizer';
 import { BrandLogo } from './BrandLogo';
 import { CanvasStylePopover } from './CanvasStylePopover';
@@ -27,9 +27,13 @@ import {
   MoreVertical,
   Tv,
   Sparkles,
+  History,
+  User,
+  Shield,
 } from 'lucide-react';
 
 interface PresenterHeaderProps {
+  currentUser: UserProfile;
   isListening: boolean;
   audioLevel: number;
   frequencies: number[];
@@ -58,9 +62,12 @@ interface PresenterHeaderProps {
   onOpenManualAdd: () => void;
   onOpenShortcuts: () => void;
   onOpenAssistant: () => void;
+  onOpenAuth: () => void;
+  onOpenHistory: () => void;
 }
 
 export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
+  currentUser,
   isListening,
   audioLevel,
   frequencies,
@@ -89,6 +96,8 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   onOpenManualAdd,
   onOpenShortcuts,
   onOpenAssistant,
+  onOpenAuth,
+  onOpenHistory,
 }) => {
   const [exportOpen, setExportOpen] = useState<boolean>(false);
   const [layoutOpen, setLayoutOpen] = useState<boolean>(false);
@@ -132,7 +141,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   };
 
   return (
-    <header className="h-[70px] px-3 md:px-5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2 md:gap-4 z-30 select-none">
+    <header className="h-[70px] px-3 md:px-5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2 md:gap-4 z-30 select-none max-w-full overflow-x-hidden">
       {/* 1. Left Brand & Emblem */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <BrandLogo size={40} />
@@ -207,16 +216,16 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
       </div>
 
       {/* 3. Right: Clean, Uncluttered Educator Controls */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         {/* Undo Button */}
         <button
           onClick={onUndo}
           disabled={!canUndo}
           title="Undo Last Concept (Ctrl+Z)"
           aria-label="Undo Last Node"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 transition shadow-sm"
+          className="p-1.5 sm:p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 disabled:opacity-30 transition shadow-sm"
         >
-          <RotateCcw className="w-4 h-4" />
+          <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
 
         {/* Dedicated Erase / Clear Canvas Button */}
@@ -224,23 +233,21 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           onClick={() => setClearModalOpen(true)}
           title="Erase Canvas Page (Wipe Chalkboard)"
           aria-label="Erase Page"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-rose-300 hover:text-rose-100 hover:bg-rose-500/20 transition shadow-sm flex items-center gap-1.5"
+          className="p-1.5 sm:p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-rose-300 hover:text-rose-100 hover:bg-rose-500/20 transition shadow-sm flex items-center gap-1.5"
         >
-          <Eraser className="w-4 h-4 text-rose-400" />
-          <span className="hidden xl:inline text-xs font-medium">Erase</span>
+          <Eraser className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-400" />
+          <span className="hidden 2xl:inline text-xs font-medium">Erase</span>
         </button>
 
         {/* Add Manual Concept Node */}
         <button
           onClick={onOpenManualAdd}
           title="Add Concept Manually"
-          className="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-200 hover:text-white hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition shadow-sm"
+          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-200 hover:text-white hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition shadow-sm"
         >
           <Plus className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden md:inline">Concept</span>
+          <span className="hidden xl:inline">Concept</span>
         </button>
-
-        <div className="w-[1px] h-5 bg-slate-800 mx-0.5 hidden sm:block" />
 
         {/* Layout Switcher Dropdown */}
         <div className="relative">
@@ -249,7 +256,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition shadow-sm"
           >
             <Layout className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">{getLayoutLabel(layoutMode)}</span>
+            <span className="hidden xl:inline">{getLayoutLabel(layoutMode)}</span>
           </button>
 
           {layoutOpen && (
@@ -297,14 +304,14 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
         <button
           onClick={() => setStylePopoverOpen(true)}
           title="Choose Canvas Background Color & Grid"
-          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 sm:gap-2 transition shadow-sm"
+          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition shadow-sm"
         >
           <span
             className="w-3 h-3 rounded-full border border-white/30 shrink-0 shadow-inner"
             style={{ backgroundColor }}
           />
           <Palette className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden lg:inline">Background</span>
+          <span className="hidden 2xl:inline">Color</span>
         </button>
 
         {/* Export Dropdown */}
@@ -314,7 +321,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700/80 shadow-sm"
           >
             <Download className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="hidden sm:inline">Export</span>
+            <span className="hidden xl:inline">Export</span>
           </button>
 
           {exportOpen && (
@@ -351,25 +358,60 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           )}
         </div>
 
-        <div className="w-[1px] h-5 bg-slate-800 mx-0.5 hidden sm:block" />
-
         {/* AI Teaching Assistant Button */}
         <button
           onClick={onOpenAssistant}
           title="Open AI Teaching Assistant"
-          className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600/30 to-indigo-600/30 border border-cyan-500/40 hover:border-cyan-400 text-cyan-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600/30 to-indigo-600/30 border border-cyan-500/40 hover:border-cyan-400 text-cyan-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
         >
           <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-          <span className="hidden md:inline">Assistant</span>
+          <span className="hidden 2xl:inline">Assistant</span>
+        </button>
+
+        {/* Past Lecture History Button */}
+        <button
+          onClick={onOpenHistory}
+          title="Past Lecture History & Saved Sessions"
+          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-200 hover:text-white hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition shadow-sm"
+        >
+          <History className="w-3.5 h-3.5 text-purple-400" />
+          <span className="hidden 2xl:inline">History</span>
         </button>
 
         {/* Dedicated Settings Button */}
         <button
           onClick={onOpenSettings}
           title="Studio Settings & Customization"
-          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition shadow-sm"
+          className="p-1.5 sm:p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition shadow-sm"
         >
-          <Settings className="w-4 h-4" />
+          <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        </button>
+
+        {/* User Auth & Role Switcher Badge */}
+        <button
+          onClick={onOpenAuth}
+          title={`Signed in as ${currentUser.name} (${currentUser.role === 'admin' ? 'Administrator' : 'Educator'}) - Click to switch role or account`}
+          className={`px-2 sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition shadow-sm shrink-0 ${
+            currentUser.role === 'admin'
+              ? 'bg-purple-950/40 border-purple-500/50 text-purple-200 hover:bg-purple-900/50'
+              : 'bg-cyan-950/40 border-cyan-500/50 text-cyan-200 hover:bg-cyan-900/50'
+          }`}
+        >
+          {currentUser.role === 'admin' ? (
+            <Shield className="w-3.5 h-3.5 text-purple-400" />
+          ) : (
+            <User className="w-3.5 h-3.5 text-cyan-400" />
+          )}
+          <span className="max-w-[70px] sm:max-w-[95px] truncate hidden md:inline">{currentUser.name}</span>
+          <span
+            className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-mono font-bold tracking-wider ${
+              currentUser.role === 'admin'
+                ? 'bg-purple-500/25 text-purple-300'
+                : 'bg-cyan-500/25 text-cyan-300'
+            }`}
+          >
+            {currentUser.role}
+          </span>
         </button>
 
         {/* More Studio Options Menu */}
