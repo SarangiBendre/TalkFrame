@@ -880,7 +880,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                 x="50%"
                 y="54"
                 textAnchor="middle"
-                fontSize="52"
+                fontSize="50"
                 fontWeight="900"
                 fontFamily="system-ui, -apple-system, sans-serif"
                 letterSpacing="-1px"
@@ -889,7 +889,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                 fill={isLight ? '#0f172a' : '#ffffff'}
                 className="animate-iphone-hello drop-shadow-md"
               >
-                mindlinks
+                mindlinks.ai
               </text>
             </svg>
             <div className="w-14 h-1 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 mt-0.5 opacity-80 animate-pulse" />

@@ -76,7 +76,7 @@ export class LoggerService {
   public exportDiagnostics(): string {
     return JSON.stringify(
       {
-        platform: 'MindLinks',
+        platform: 'MindLinks.ai',
         exportedAt: new Date().toISOString(),
         userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown',
         logCount: this.logs.length,

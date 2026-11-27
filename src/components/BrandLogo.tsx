@@ -177,7 +177,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         <div className="flex flex-col">
           <div className="flex items-center gap-1.5">
             <span className="text-lg font-black tracking-tight text-white leading-none">
-              Mind<span className="text-cyan-400">Links</span>
+              MindLinks<span className="text-cyan-400">.ai</span>
             </span>
             <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-sm">
               LIVE

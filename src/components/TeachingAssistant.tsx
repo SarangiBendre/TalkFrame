@@ -53,7 +53,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
     {
       id: 'm1',
       sender: 'assistant',
-      text: "👋 Hi! I'm your MindLinks Teaching Assistant. I'm here to help you connect ideas and turn natural speech into crystal-clear visual concept frameworks.",
+      text: "👋 Hi! I'm your MindLinks.ai Teaching Assistant. I'm here to help you connect ideas and turn natural speech into crystal-clear visual concept frameworks.",
       quickPrompts: [
         'How should I speak for best diagrams?',
         'How do I use OBS green screen?',
@@ -310,7 +310,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
                 type="text"
                 value={inputQuestion}
                 onChange={(e) => setInputQuestion(e.target.value)}
-                placeholder="Ask assistant anything about MindLinks..."
+                placeholder="Ask assistant anything about MindLinks.ai..."
                 className="flex-1 text-xs py-2 px-3 bg-slate-900 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 outline-none focus:border-cyan-500 transition"
               />
               <button

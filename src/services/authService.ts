@@ -6,7 +6,7 @@ export const DEFAULT_USERS: Record<UserRole, UserProfile> = {
   user: {
     id: 'usr-educator-01',
     name: 'Prof. Sarah Jenkins',
-    email: 'sarah.jenkins@mindlinks.edu',
+    email: 'sarah.jenkins@mindlinks.ai',
     role: 'user',
     avatar: '👩‍🏫',
     createdAt: Date.now() - 86400000 * 30,
@@ -14,7 +14,7 @@ export const DEFAULT_USERS: Record<UserRole, UserProfile> = {
   admin: {
     id: 'adm-root-01',
     name: 'System Administrator',
-    email: 'admin@mindlinks.io',
+    email: 'admin@mindlinks.ai',
     role: 'admin',
     avatar: '🛡️',
     createdAt: Date.now() - 86400000 * 90,

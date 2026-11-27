@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 Canvas Recovery Mode
               </h2>
               <p className="text-sm text-slate-400 max-w-md leading-relaxed">
-                MindLinks caught an unexpected rendering anomaly. Your session data is safely logged and can be restored.
+                MindLinks.ai caught an unexpected rendering anomaly. Your session data is safely logged and can be restored.
               </p>
             </div>
 

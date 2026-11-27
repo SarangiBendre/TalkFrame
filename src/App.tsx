@@ -575,12 +575,12 @@ export function App() {
             localStorage.setItem('talkframe_canvas_grid', style);
           }
         }}
-        onExportPNG={() => exportService.exportAsPNG(nodes, edges, layoutMode, 'mindlinks-concept-map')}
-        onExportSVG={() => exportService.exportAsSVG(nodes, edges, layoutMode, 'mindlinks-concept-map')}
-        onExportJSON={() => exportService.exportAsJSON(nodes, edges, layoutMode, 'mindlinks-concept-map')}
+        onExportPNG={() => exportService.exportAsPNG(nodes, edges, layoutMode, 'mindlinks-ai-concept-map')}
+        onExportSVG={() => exportService.exportAsSVG(nodes, edges, layoutMode, 'mindlinks-ai-concept-map')}
+        onExportJSON={() => exportService.exportAsJSON(nodes, edges, layoutMode, 'mindlinks-ai-concept-map')}
         onExportNotes={() =>
           exportService.exportLectureNotes(
-            'MindLinks Live Lecture Concept Map',
+            'MindLinks.ai Live Lecture Concept Map',
             nodes,
             edges,
             transcriptHistory

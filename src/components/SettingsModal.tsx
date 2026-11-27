@@ -138,7 +138,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-white text-base">MindLinks Settings</h3>
+                <h3 className="font-bold text-white text-base">MindLinks.ai Settings</h3>
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
                     isAdmin

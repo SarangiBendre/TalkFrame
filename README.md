@@ -1,15 +1,16 @@
-# MindLinks • Connect Ideas
+# MindLinks.ai • Connect Ideas
 
-A real-time, voice-driven live concept-mapping assistant built for educators recording video lessons, live streams, and course tutorials. It eliminates the cognitive split between looking at notes, speaking naturally, and drawing diagrams by listening to spoken explanations in real time and automatically generating structured concept maps, sequential pipelines, and comparison matrices on screen.
+A real-time, AI-driven live concept-mapping assistant built for educators recording video lessons, live streams, and course tutorials. It eliminates the cognitive split between looking at notes, speaking naturally, and drawing diagrams by listening to spoken explanations in real time and automatically generating structured concept maps, sequential pipelines, and comparison matrices on screen.
 
 ---
 
-## 🌟 Name: MindLinks (Connect Ideas)
+## 🌟 Name: MindLinks.ai (Connect Ideas)
 
 - **Mind**: Focuses on thinking, understanding, and cognitive conceptualization.
 - **Links**: Represents dynamic nodes, relations, and visual connections forming in real time.
-- **Easy to Pronounce**: **"Mind-Links"** (`/maɪnd lɪŋks/`).
-- **Creative & Significant**: Seamlessly links spoken words into crystal-clear structural models!
+- **.ai**: Powered by intelligent real-time natural language processing and Google Gemini models.
+- **Easy to Pronounce**: **"Mind-Links dot AI"** (`/maɪnd lɪŋks dɒt eɪ aɪ/`).
+- **Creative & Significant**: Seamlessly connects ideas and links spoken words into crystal-clear structural models!
 - **Tagline**: *Connect Ideas*
 
 ---

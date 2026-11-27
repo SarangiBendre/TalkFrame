@@ -154,7 +154,7 @@ export class ExportService {
     ctx.fillStyle = '#64748b';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('MindLinks • Connect Ideas', padding, 35);
+    ctx.fillText('MindLinks.ai • Connect Ideas', padding, 35);
 
     // Trigger download
     const link = document.createElement('a');
