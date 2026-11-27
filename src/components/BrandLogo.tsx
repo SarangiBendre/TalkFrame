@@ -14,38 +14,24 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   animated = false,
 }) => {
   return (
-    <div className={`relative flex items-center gap-3.5 select-none ${className}`}>
+    <div className={`relative flex items-center gap-3 select-none ${className}`}>
       {/* 
-        Self-Explanatory Brand Emblem:
-        Microphone (Speech) emitting sound waves that transform into 
-        a branching Concept Framework (Root Node -> Child Nodes).
+        Decent, GIF-like vector emblem:
+        Microphone (Speech) emitting gentle looping sound waves into a clean branching diagram.
       */}
       <div
         className={`relative flex items-center justify-center shrink-0 rounded-2xl transition-transform duration-300 ${
-          animated ? 'animate-float-levitate' : 'hover:scale-105'
+          animated ? 'animate-gif-logo' : 'hover:scale-105'
         }`}
         style={{ width: size, height: size }}
       >
-        {/* Animated Acoustic Shockwave Rings (Sound radiating into room) */}
+        {/* Subtle, soft ambient glow (clean & tasteful, non-intrusive) */}
         {animated && (
-          <>
-            {/* Spinning Iridescent Conic Aura */}
-            <div
-              className="absolute -inset-3 rounded-full opacity-60 blur-md pointer-events-none animate-aura-spin bg-gradient-to-tr from-cyan-500 via-indigo-600 to-emerald-400"
-              style={{ zIndex: 0 }}
-            />
-
-            {/* Concentric Voice Emission Shockwaves */}
-            <div className="absolute inset-0 rounded-2xl border-2 border-cyan-400/80 pointer-events-none animate-acoustic-ripple" />
-            <div className="absolute inset-0 rounded-2xl border-2 border-indigo-500/70 pointer-events-none animate-acoustic-ripple-delayed-1" />
-            <div className="absolute inset-0 rounded-2xl border-2 border-emerald-400/60 pointer-events-none animate-acoustic-ripple-delayed-2" />
-          </>
+          <div className="absolute -inset-1 rounded-2xl bg-cyan-500/20 blur-md pointer-events-none opacity-60" />
         )}
 
         {/* Primary Emblem Container */}
-        <div
-          className="relative w-full h-full rounded-2xl p-[2px] bg-gradient-to-tr from-cyan-400 via-indigo-500 to-emerald-400 shadow-2xl shadow-indigo-500/40 z-10 overflow-hidden"
-        >
+        <div className="relative w-full h-full rounded-2xl p-[1.5px] bg-gradient-to-tr from-cyan-400 via-indigo-500 to-emerald-400 shadow-lg shadow-indigo-500/20 z-10 overflow-hidden">
           <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center overflow-hidden p-1 relative">
             <svg
               viewBox="0 0 64 64"
@@ -70,17 +56,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
                   <stop offset="0%" stopColor="#34d399" />
                   <stop offset="100%" stopColor="#059669" />
                 </linearGradient>
-
-                {/* Filter for glowing node crystals */}
-                <filter id="tf-glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="1.5" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
               </defs>
 
-              {/* 1. BOLD MICROPHONE (Speech / Talk) */}
-              <g className={animated ? 'animate-pulse' : ''}>
-                {/* Capsule body */}
+              {/* 1. MICROPHONE (Speech) */}
+              <g>
                 <rect
                   x="6"
                   y="14"
@@ -91,7 +70,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
                   stroke="#e0f2fe"
                   strokeWidth="1.2"
                 />
-                {/* Grille lines */}
                 <path
                   d="M 9 21 L 15 21 M 9 26 L 15 26"
                   stroke="#ffffff"
@@ -106,114 +84,106 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
                 d="M 3 25 C 3 35, 21 35, 21 25"
                 fill="none"
                 stroke="#38bdf8"
-                strokeWidth="3.2"
+                strokeWidth="2.8"
                 strokeLinecap="round"
               />
               <path
                 d="M 12 34 L 12 44 M 6 44 L 18 44"
                 stroke="#38bdf8"
-                strokeWidth="3.2"
+                strokeWidth="2.8"
                 strokeLinecap="round"
               />
 
-              {/* 2. DYNAMIC VOICE SOUNDWAVE RIPPLES */}
+              {/* 2. GIF-LIKE GENTLE SOUNDWAVES */}
               <path
                 d="M 24 19 C 27.5 22.5, 27.5 27.5, 24 31"
                 stroke="#818cf8"
-                strokeWidth="2.8"
+                strokeWidth="2.5"
                 strokeLinecap="round"
-                opacity={animated ? '1' : '0.85'}
+                className={animated ? 'animate-gif-wave-1' : ''}
               />
               <path
                 d="M 28 15 C 33 20, 33 30, 28 35"
                 stroke="#a5b4fc"
-                strokeWidth="2.4"
+                strokeWidth="2.2"
                 strokeLinecap="round"
-                opacity={animated ? '0.9' : '0.75'}
+                className={animated ? 'animate-gif-wave-2' : ''}
               />
 
-              {/* Traveling Energy Beam from Speech to Diagram */}
+              {/* Subtle connector link */}
               <path
                 d="M 24 25 L 34 25"
                 stroke="#38bdf8"
-                strokeWidth="2.8"
+                strokeWidth="2.2"
                 strokeLinecap="round"
-                className={animated ? 'animate-energy-beam' : ''}
-                strokeDasharray="4 2"
+                opacity="0.85"
               />
 
-              {/* 3. BRANCHING CONCEPT FRAMEWORK (Nodes & Tree) */}
-              {/* Branch connecting lines */}
+              {/* 3. BRANCHING CONCEPT NODES */}
+              {/* Connecting lines */}
               <path
                 d="M 44 21 L 52 14"
                 stroke="#c084fc"
-                strokeWidth="3"
+                strokeWidth="2.2"
                 strokeLinecap="round"
               />
               <path
                 d="M 44 29 L 52 36"
                 stroke="#34d399"
-                strokeWidth="3"
+                strokeWidth="2.2"
                 strokeLinecap="round"
               />
 
-              {/* Central Root Concept Node */}
-              <rect
-                x="34"
-                y="19"
-                width="12"
-                height="12"
-                rx="3.5"
+              {/* Root Node */}
+              <circle
+                cx="39"
+                cy="25"
+                r="6"
                 fill="url(#tf-root-grad)"
-                stroke="#ffffff"
-                strokeWidth="1.8"
-                filter={animated ? 'url(#tf-glow)' : undefined}
+                stroke="#e0e7ff"
+                strokeWidth="1.5"
               />
-              <circle cx="40" cy="25" r="2.2" fill="#ffffff" />
 
-              {/* Upper Child Node Box */}
+              {/* Child Node A (Upper) */}
               <rect
-                x="49"
-                y="8"
-                width="11"
-                height="11"
+                x="48"
+                y="9"
+                width="10"
+                height="10"
                 rx="3"
                 fill="url(#tf-upper-grad)"
-                stroke="#ffffff"
-                strokeWidth="1.6"
-                filter={animated ? 'url(#tf-glow)' : undefined}
+                stroke="#f3e8ff"
+                strokeWidth="1.2"
               />
-              <circle cx="54.5" cy="13.5" r="1.8" fill="#ffffff" />
 
-              {/* Lower Child Node Box */}
+              {/* Child Node B (Lower) */}
               <rect
-                x="49"
+                x="48"
                 y="31"
-                width="11"
-                height="11"
+                width="10"
+                height="10"
                 rx="3"
                 fill="url(#tf-lower-grad)"
-                stroke="#ffffff"
-                strokeWidth="1.6"
-                filter={animated ? 'url(#tf-glow)' : undefined}
+                stroke="#ecfdf5"
+                strokeWidth="1.2"
               />
-              <circle cx="54.5" cy="36.5" r="1.8" fill="#ffffff" />
             </svg>
           </div>
         </div>
       </div>
 
+      {/* Brand Typography */}
       {withText && (
         <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-black tracking-tight text-white font-sans bg-clip-text text-transparent bg-gradient-to-r from-white via-cyan-100 to-slate-200">
-              TalkFrame
+          <div className="flex items-center gap-1.5">
+            <span className="text-lg font-black tracking-tight text-white leading-none">
+              Talk<span className="text-cyan-400">Frame</span>
             </span>
-            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-gradient-to-r from-cyan-500/25 to-blue-500/25 text-cyan-300 border border-cyan-500/40 tracking-wider uppercase">
-              Live
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-sm">
+              LIVE
             </span>
           </div>
-          <span className="text-[11px] text-slate-400 font-semibold tracking-wide">
+          <span className="text-[10px] text-slate-400 font-medium tracking-wide">
             Voice to Concept Framework
           </span>
         </div>

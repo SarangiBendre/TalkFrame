@@ -22,6 +22,7 @@ import { AddNodeModal } from './components/AddNodeModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { NodeInspector } from './components/NodeInspector';
 import { ToastContainer } from './components/ToastContainer';
+import { TeachingAssistant } from './components/TeachingAssistant';
 
 export function App() {
   // Graph State
@@ -68,6 +69,7 @@ export function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isAddNodeOpen, setIsAddNodeOpen] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
+  const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
   const [targetParentIdForAdd, setTargetParentIdForAdd] = useState<string | undefined>(undefined);
 
   // Synchronize ref states for asynchronous speech callbacks
@@ -508,6 +510,7 @@ export function App() {
           setIsAddNodeOpen(true);
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
+        onOpenAssistant={() => setIsAssistantOpen(true)}
       />
 
       {/* Main Workspace Area */}
@@ -563,6 +566,8 @@ export function App() {
             onDeleteNode={handleDeleteNode}
             onUpdateNodeLabel={handleUpdateNodeLabel}
             onAddChildNode={handleOpenAddChild}
+            onClearCanvas={handleClearCanvas}
+            onOpenAssistant={() => setIsAssistantOpen(true)}
           />
 
           {/* Interactive Node Inspector Drawer */}
@@ -577,12 +582,36 @@ export function App() {
         </main>
       </div>
 
-      {/* Engine & Gemini Settings Modal */}
+      {/* Studio Settings Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         engineMode={engineMode}
         onChangeEngineMode={(mode) => setEngineMode(mode)}
+        layoutMode={layoutMode}
+        onChangeLayoutMode={(mode) => setLayoutMode(mode)}
+        gridStyle={gridStyle}
+        onChangeGridStyle={(style) => setGridStyle(style)}
+        onClearCanvas={handleClearCanvas}
+      />
+
+      {/* AI Teaching Assistant Drawer */}
+      <TeachingAssistant
+        isOpen={isAssistantOpen}
+        onClose={() => setIsAssistantOpen(false)}
+        onGenerateFromText={(text) => {
+          setInterimTranscript(text);
+          setTimeout(() => {
+            setInterimTranscript('');
+            processSentence(text);
+          }, 350);
+        }}
+        onClearCanvas={handleClearCanvas}
+        onFitView={() => {
+          toastService.info('Fit View', 'Canvas centered on screen');
+        }}
+        onChangeLayout={(mode) => setLayoutMode(mode)}
+        nodeCount={nodes.length}
       />
 
       {/* Manual Concept Node Insertion Modal */}

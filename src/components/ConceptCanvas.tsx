@@ -18,6 +18,7 @@ import {
   Eye,
   Palette,
   ChevronDown,
+  Eraser,
 } from 'lucide-react';
 
 interface ConceptCanvasProps {
@@ -36,6 +37,8 @@ interface ConceptCanvasProps {
   onDeleteNode: (id: string) => void;
   onUpdateNodeLabel: (id: string, newLabel: string) => void;
   onAddChildNode?: (parentId: string) => void;
+  onClearCanvas?: () => void;
+  onOpenAssistant?: () => void;
 }
 
 export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
@@ -54,6 +57,8 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   onDeleteNode,
   onUpdateNodeLabel,
   onAddChildNode,
+  onClearCanvas,
+  onOpenAssistant,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(1);
@@ -225,28 +230,31 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         isLight ? 'text-slate-900' : 'text-slate-100'
       }`}
     >
-      {/* Background Subtle Grid Pattern (Hidden in Chroma Key mode or when 'none') */}
-      {!isChroma && gridStyle !== 'none' && (
+      {/* 
+        High-Definition Tactile Background Grid / Dots:
+        Guaranteed crisp texture across dark and light canvases so it is NEVER plain.
+      */}
+      {!isChroma && (
         <svg
           className={`absolute inset-0 w-full h-full pointer-events-none ${
-            isLight ? 'opacity-[0.12] text-slate-700' : 'opacity-[0.08] text-white'
+            isLight ? 'opacity-[0.26] text-slate-700' : 'opacity-[0.22] text-slate-300'
           }`}
         >
           <defs>
-            {gridStyle === 'dots' ? (
-              <pattern id="dot-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-                <circle cx="2" cy="2" r="1.5" fill="currentColor" />
-              </pattern>
-            ) : (
+            {gridStyle === 'grid' ? (
               <pattern id="line-grid" width="36" height="36" patternUnits="userSpaceOnUse">
                 <path d="M 36 0 L 0 0 0 36" fill="none" stroke="currentColor" strokeWidth="1" />
+              </pattern>
+            ) : (
+              <pattern id="dot-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1.6" fill="currentColor" />
               </pattern>
             )}
           </defs>
           <rect
             width="100%"
             height="100%"
-            fill={gridStyle === 'dots' ? 'url(#dot-grid)' : 'url(#line-grid)'}
+            fill={gridStyle === 'grid' ? 'url(#line-grid)' : 'url(#dot-grid)'}
           />
         </svg>
       )}
@@ -567,7 +575,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         })}
       </div>
 
-      {/* Floating Canvas Viewport HUD (Zoom, Manual Entry, Fit, Background & Grid) */}
+      {/* Floating Canvas Viewport HUD (Zoom, Manual Entry, Fit, Erase, Style) */}
       <div className="canvas-hud absolute bottom-5 right-5 flex items-center gap-1.5 p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60">
         {/* Zoom Out Button */}
         <button
@@ -679,8 +687,20 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
           className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition"
         >
           <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Fit View</span>
+          <span className="hidden sm:inline">Fit View</span>
         </button>
+
+        {/* Erase Page Button */}
+        {onClearCanvas && (
+          <button
+            onClick={onClearCanvas}
+            title="Erase Canvas Page"
+            className="px-2.5 py-1.5 rounded-xl hover:bg-rose-500/20 text-xs font-semibold text-rose-300 hover:text-rose-200 flex items-center gap-1.5 transition"
+          >
+            <Eraser className="w-3.5 h-3.5 text-rose-400" />
+            <span className="hidden sm:inline">Erase</span>
+          </button>
+        )}
 
         <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
 
@@ -740,49 +760,105 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         </div>
       )}
 
-      {/* Empty State Banner with Animated Brand Logo & Acoustic Ripples */}
+      {/* 
+        Decent & Elegant Empty State with:
+        1. GIF-like subtle animated emblem
+        2. Apple iPhone "Hello" style cursive stroke-drawing animation for "talkframe"
+        3. Gentle blur-to-focus typography reveal
+      */}
       {nodes.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-6 text-center select-none">
-          <div className="mb-6 relative flex items-center justify-center">
-            <div className="absolute w-48 h-48 rounded-full bg-cyan-500/15 blur-3xl animate-pulse pointer-events-none" />
-            <BrandLogo size={88} withText={false} animated={true} />
+          {/* GIF-style subtle animated emblem */}
+          <div className="mb-4 relative flex items-center justify-center">
+            <BrandLogo size={76} withText={false} animated={true} />
           </div>
 
-          <h3
-            className={`text-3xl font-black mb-2.5 tracking-tight drop-shadow-sm ${
-              isLight ? 'text-slate-900' : 'text-white animate-text-shimmer'
-            }`}
-          >
-            TalkFrame Live Canvas Ready
-          </h3>
-          <p
-            className={`text-sm max-w-lg mb-6 leading-relaxed ${
-              isLight ? 'text-slate-600' : 'text-slate-300'
-            }`}
-          >
-            Speak naturally into your microphone or click <strong className="text-emerald-500 font-bold">"Start Mic"</strong>. Your speech will be mapped into clean, non-overlapping concept diagrams in real time.
-          </p>
-          <div
-            className={`flex items-center gap-4 text-xs font-medium px-4 py-2 rounded-2xl border ${
-              isLight
-                ? 'bg-white/90 border-slate-300 text-slate-700 shadow-sm'
-                : 'bg-slate-900/60 border-slate-800/80 text-slate-400'
-            }`}
-          >
-            <span className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-400" />
-              Taxonomies & Trees
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-emerald-400" />
-              Sequential Flows
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-              Comparisons & Causes
-            </span>
+          {/* Apple iPhone "hello" style cursive calligraphy reveal */}
+          <div className="relative mb-2 flex flex-col items-center">
+            <svg
+              viewBox="0 0 340 76"
+              className="w-72 sm:w-84 h-20 overflow-visible"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <linearGradient id="iphone-hello-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="50%" stopColor="#818cf8" />
+                  <stop offset="100%" stopColor="#34d399" />
+                </linearGradient>
+              </defs>
+              <text
+                x="50%"
+                y="54"
+                textAnchor="middle"
+                fontSize="52"
+                fontWeight="900"
+                fontFamily="system-ui, -apple-system, sans-serif"
+                letterSpacing="-1px"
+                stroke="url(#iphone-hello-grad)"
+                strokeWidth="2.2"
+                fill={isLight ? '#0f172a' : '#ffffff'}
+                className="animate-iphone-hello drop-shadow-md"
+              >
+                talkframe
+              </text>
+            </svg>
+            <div className="w-14 h-1 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 mt-0.5 opacity-80 animate-pulse" />
+          </div>
+
+          {/* Gentle blur-to-focus typography reveal */}
+          <div className="animate-hello-fade flex flex-col items-center">
+            <h3
+              className={`text-xl sm:text-2xl font-bold mb-2 tracking-tight ${
+                isLight ? 'text-slate-800' : 'text-slate-200'
+              }`}
+            >
+              Live Teaching Canvas Ready
+            </h3>
+            <p
+              className={`text-xs sm:text-sm max-w-md mb-5 leading-relaxed text-center ${
+                isLight ? 'text-slate-600' : 'text-slate-400'
+              }`}
+            >
+              Speak naturally into your microphone or choose a lecture scenario. Your spoken thoughts will crystallize into structured concept maps in real time.
+            </p>
+
+            {/* Quick Action Pills */}
+            <div className="flex items-center gap-2.5 mb-5 pointer-events-auto">
+              {onOpenAssistant && (
+                <button
+                  onClick={onOpenAssistant}
+                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/20 flex items-center gap-1.5 transition"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Ask Teaching Assistant</span>
+                </button>
+              )}
+            </div>
+
+            <div
+              className={`flex items-center gap-4 text-xs font-medium px-4 py-2 rounded-2xl border ${
+                isLight
+                  ? 'bg-white/90 border-slate-300 text-slate-700 shadow-sm'
+                  : 'bg-slate-900/60 border-slate-800/80 text-slate-400'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-indigo-400" />
+                Taxonomies & Trees
+              </span>
+              <span>•</span>
+              <span className="flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5 text-emerald-400" />
+                Sequential Flows
+              </span>
+              <span>•</span>
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                Comparisons & Causes
+              </span>
+            </div>
           </div>
         </div>
       )}

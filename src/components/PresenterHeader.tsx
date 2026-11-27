@@ -10,7 +10,7 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Trash2,
+  Eraser,
   Download,
   Settings,
   Layout,
@@ -26,6 +26,7 @@ import {
   Palette,
   MoreVertical,
   Tv,
+  Sparkles,
 } from 'lucide-react';
 
 interface PresenterHeaderProps {
@@ -56,6 +57,7 @@ interface PresenterHeaderProps {
   onOpenSettings: () => void;
   onOpenManualAdd: () => void;
   onOpenShortcuts: () => void;
+  onOpenAssistant: () => void;
 }
 
 export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
@@ -86,6 +88,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   onOpenSettings,
   onOpenManualAdd,
   onOpenShortcuts,
+  onOpenAssistant,
 }) => {
   const [exportOpen, setExportOpen] = useState<boolean>(false);
   const [layoutOpen, setLayoutOpen] = useState<boolean>(false);
@@ -216,6 +219,17 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           <RotateCcw className="w-4 h-4" />
         </button>
 
+        {/* Dedicated Erase / Clear Canvas Button */}
+        <button
+          onClick={() => setClearModalOpen(true)}
+          title="Erase Canvas Page (Wipe Chalkboard)"
+          aria-label="Erase Page"
+          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-rose-300 hover:text-rose-100 hover:bg-rose-500/20 transition shadow-sm flex items-center gap-1.5"
+        >
+          <Eraser className="w-4 h-4 text-rose-400" />
+          <span className="hidden xl:inline text-xs font-medium">Erase</span>
+        </button>
+
         {/* Add Manual Concept Node */}
         <button
           onClick={onOpenManualAdd}
@@ -337,7 +351,28 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           )}
         </div>
 
-        {/* More Studio Options Menu (Cleanly groups secondary tools) */}
+        <div className="w-[1px] h-5 bg-slate-800 mx-0.5 hidden sm:block" />
+
+        {/* AI Teaching Assistant Button */}
+        <button
+          onClick={onOpenAssistant}
+          title="Open AI Teaching Assistant"
+          className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600/30 to-indigo-600/30 border border-cyan-500/40 hover:border-cyan-400 text-cyan-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+          <span className="hidden md:inline">Assistant</span>
+        </button>
+
+        {/* Dedicated Settings Button */}
+        <button
+          onClick={onOpenSettings}
+          title="Studio Settings & Customization"
+          className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-800 transition shadow-sm"
+        >
+          <Settings className="w-4 h-4" />
+        </button>
+
+        {/* More Studio Options Menu */}
         <div className="relative">
           <button
             onClick={() => setMoreMenuOpen(!moreMenuOpen)}
@@ -395,22 +430,14 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
                 <span>Keyboard Shortcuts ( ? )</span>
               </button>
 
-              <button
-                onClick={onOpenSettings}
-                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
-              >
-                <Settings className="w-4 h-4 text-slate-400" />
-                <span>AI Engine & Gemini API</span>
-              </button>
-
               <div className="border-t border-slate-800 my-1" />
 
               <button
                 onClick={() => setClearModalOpen(true)}
-                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
               >
-                <Trash2 className="w-4 h-4" />
-                <span>Clear Canvas...</span>
+                <Eraser className="w-4 h-4" />
+                <span>Erase Canvas Page...</span>
               </button>
             </div>
           )}
