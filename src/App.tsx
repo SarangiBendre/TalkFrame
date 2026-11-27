@@ -472,15 +472,15 @@ export function App() {
   }, []);
 
   // Quick manual add/generate concept handler
-  const handleManualAddConcept = useCallback((text: string) => {
+  const handleManualAddConcept = useCallback((text: string, mode: 'add' | 'generate' = 'generate') => {
     if (!text.trim()) return;
     const trimmed = text.trim();
-    if (trimmed.split(' ').length > 2) {
+    if (mode === 'generate') {
       setInterimTranscript(trimmed);
       setTimeout(() => {
         setInterimTranscript('');
         processSentence(trimmed);
-      }, 300);
+      }, 250);
     } else {
       const newNode: ConceptNode = {
         id: `node-${Date.now()}`,

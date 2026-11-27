@@ -18,6 +18,7 @@ import {
   Eye,
   Palette,
   ChevronDown,
+  ChevronUp,
   Eraser,
 } from 'lucide-react';
 
@@ -37,7 +38,7 @@ interface ConceptCanvasProps {
   onDeleteNode: (id: string) => void;
   onUpdateNodeLabel: (id: string, newLabel: string) => void;
   onUpdateNodePosition?: (id: string, x: number, y: number) => void;
-  onManualAddConcept?: (text: string) => void;
+  onManualAddConcept?: (text: string, mode?: 'add' | 'generate') => void;
   onAddChildNode?: (parentId: string) => void;
   onClearCanvas?: () => void;
   onOpenAssistant?: () => void;
@@ -228,29 +229,41 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   };
 
   // Quick manual add/generate concept handler
-  const handleQuickAddConcept = () => {
+  const handleQuickAddConcept = (mode: 'add' | 'generate' = 'generate') => {
     if (manualConceptInput.trim() && onManualAddConcept) {
-      onManualAddConcept(manualConceptInput.trim());
+      onManualAddConcept(manualConceptInput.trim(), mode);
       setManualConceptInput('');
     }
   };
 
-  // Handle zoom wheel
+  // Handle wheel: standard wheel scrolls vertically; Ctrl+Wheel zooms
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
-    const newScale = Math.min(3.0, Math.max(0.25, scale * zoomFactor));
 
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+    if (e.ctrlKey || e.metaKey) {
+      // Zoom centered on mouse
+      const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+      const newScale = Math.min(3.0, Math.max(0.25, scale * zoomFactor));
 
-    setOffset({
-      x: mouseX - (mouseX - offset.x) * (newScale / scale),
-      y: mouseY - (mouseY - offset.y) * (newScale / scale),
-    });
-    setScale(newScale);
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      setOffset({
+        x: mouseX - (mouseX - offset.x) * (newScale / scale),
+        y: mouseY - (mouseY - offset.y) * (newScale / scale),
+      });
+      setScale(newScale);
+    } else {
+      // Clean vertical scrolling (keeps horizontal strictly contained)
+      const deltaY = e.deltaY;
+      const deltaX = e.shiftKey ? e.deltaX : 0;
+      setOffset((prev) => ({
+        x: prev.x - deltaX,
+        y: prev.y - deltaY,
+      }));
+    }
   };
 
   const handleSaveEdit = (nodeId: string) => {
@@ -732,6 +745,29 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
 
         <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
 
+        {/* Vertical Scroll Controls */}
+        <div className="flex items-center gap-0.5" title="Vertical Scroll (Wheel scrolls up/down, Ctrl+Wheel zooms)">
+          <button
+            onClick={() => setOffset((prev) => ({ ...prev, y: prev.y + 140 }))}
+            title="Scroll Page Up (Wheel Up)"
+            aria-label="Scroll Up"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-cyan-400 transition"
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+          </button>
+          <span className="text-[10px] font-mono text-slate-400 font-bold px-0.5 select-none">↕</span>
+          <button
+            onClick={() => setOffset((prev) => ({ ...prev, y: prev.y - 140 }))}
+            title="Scroll Page Down (Wheel Down)"
+            aria-label="Scroll Down"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-cyan-400 transition"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="w-[1px] h-4 bg-white/15 mx-0.5" />
+
         {/* Fit to View Button */}
         <button
           onClick={fitToView}
@@ -917,7 +953,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
 
       {/* Floating Manual Concept Generation & Writing Bar */}
       {onManualAddConcept && (
-        <div className="canvas-hud absolute bottom-5 left-1/2 -translate-x-1/2 max-w-lg w-[92%] sm:w-auto p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60 flex items-center gap-2 animate-pop-in">
+        <div className="canvas-hud absolute bottom-5 left-1/2 -translate-x-1/2 max-w-xl w-[94%] sm:w-auto p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60 flex items-center gap-1.5 sm:gap-2 animate-pop-in">
           <div className="flex items-center gap-2 px-3 py-1 bg-slate-900/90 rounded-xl border border-slate-700/70 flex-1">
             <span className="text-sm select-none">✍️</span>
             <input
@@ -925,17 +961,27 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
               value={manualConceptInput}
               onChange={(e) => setManualConceptInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') handleQuickAddConcept();
+                if (e.key === 'Enter') handleQuickAddConcept('generate');
               }}
-              placeholder="Type concept or phrase & press Enter..."
+              placeholder="Type topic or concept to generate / write..."
               aria-label="Manual concept input"
               className="bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 outline-none w-44 sm:w-64"
             />
           </div>
+          {/* Direct Add Node Button */}
           <button
-            onClick={handleQuickAddConcept}
-            title="Generate Concept onto Canvas"
-            className="px-3.5 py-1.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md transition shrink-0"
+            onClick={() => handleQuickAddConcept('add')}
+            title="Add Single Concept Node Directly"
+            className="px-2.5 sm:px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-semibold flex items-center gap-1 border border-slate-700 transition shrink-0"
+          >
+            <PlusCircle className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Add Node</span>
+          </button>
+          {/* Intelligent Concept Generator Button */}
+          <button
+            onClick={() => handleQuickAddConcept('generate')}
+            title="Generate & Link Diagram Automatically from Topic / Phrase"
+            className="px-3 sm:px-3.5 py-1.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Generate</span>

@@ -168,40 +168,50 @@ export const PresenterSidebar: React.FC<PresenterSidebarProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-3 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs">
+        <div className="grid grid-cols-4 gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs">
           <button
             onClick={() => setActiveTab('scenarios')}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition ${
+            className={`py-1.5 px-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition ${
               activeTab === 'scenarios'
                 ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Lectures</span>
+            <span className="truncate">Lectures</span>
           </button>
           <button
             onClick={() => setActiveTab('transcript')}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition ${
+            className={`py-1.5 px-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition ${
               activeTab === 'transcript'
                 ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>Transcript</span>
+            <span className="truncate">Buffer</span>
           </button>
           <button
             onClick={() => setActiveTab('guide')}
-            className={`py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 transition ${
+            className={`py-1.5 px-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition ${
               activeTab === 'guide'
                 ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
             }`}
           >
             <HelpCircle className="w-3.5 h-3.5" />
-            <span>Patterns</span>
+            <span className="truncate">Guide</span>
           </button>
+          {onOpenHistory && (
+            <button
+              onClick={onOpenHistory}
+              title="Open Lecture History Archive"
+              className="py-1.5 px-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition text-slate-400 hover:text-purple-300 hover:bg-purple-950/40"
+            >
+              <History className="w-3.5 h-3.5 text-purple-400" />
+              <span className="truncate">History</span>
+            </button>
+          )}
         </div>
       </div>
 

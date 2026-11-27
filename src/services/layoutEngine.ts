@@ -173,14 +173,16 @@ export class LayoutEngine {
 
     layoutedNodes.push({
       ...entityA,
-      ...posA,
+      x: typeof entityA.x === 'number' ? entityA.x : posA.x,
+      y: typeof entityA.y === 'number' ? entityA.y : posA.y,
       width: dimA.width,
       height: dimA.height,
     });
 
     layoutedNodes.push({
       ...entityB,
-      ...posB,
+      x: typeof entityB.x === 'number' ? entityB.x : posB.x,
+      y: typeof entityB.y === 'number' ? entityB.y : posB.y,
       width: dimB.width,
       height: dimB.height,
     });
@@ -190,8 +192,8 @@ export class LayoutEngine {
       const dim = this.getNodeDimensions(child);
       layoutedNodes.push({
         ...child,
-        x: posA.x,
-        y: startY + (i + 1) * rowHeight,
+        x: typeof child.x === 'number' ? child.x : posA.x,
+        y: typeof child.y === 'number' ? child.y : startY + (i + 1) * rowHeight,
         width: dim.width,
         height: dim.height,
       });
@@ -202,8 +204,8 @@ export class LayoutEngine {
       const dim = this.getNodeDimensions(child);
       layoutedNodes.push({
         ...child,
-        x: posB.x,
-        y: startY + (i + 1) * rowHeight,
+        x: typeof child.x === 'number' ? child.x : posB.x,
+        y: typeof child.y === 'number' ? child.y : startY + (i + 1) * rowHeight,
         width: dim.width,
         height: dim.height,
       });
@@ -214,8 +216,8 @@ export class LayoutEngine {
       const dim = this.getNodeDimensions(node);
       layoutedNodes.push({
         ...node,
-        x: 0,
-        y: 40 + i * 70,
+        x: typeof node.x === 'number' ? node.x : 0,
+        y: typeof node.y === 'number' ? node.y : 40 + i * 70,
         width: dim.width,
         height: dim.height,
       });
