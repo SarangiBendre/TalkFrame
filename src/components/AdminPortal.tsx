@@ -87,11 +87,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'>('ALL');
   const [logContextFilter, setLogContextFilter] = useState<string>('ALL');
   const [logSearch, setLogSearch] = useState<string>('');
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
   const refreshAll = () => {
+    setIsRefreshing(true);
     setUsers(authService.getAllUsers());
     setLectures(historyService.getAllHistory());
     setLogs(logger.getRecentLogs());
+    setTimeout(() => setIsRefreshing(false), 320);
   };
 
   const totalNodes = lectures.reduce((sum, l) => sum + l.nodeCount, 0);
@@ -315,7 +318,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 space-y-6">
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="max-w-5xl space-y-6">
+            <div className="max-w-5xl space-y-6 animate-fadeIn">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h1 className="text-2xl font-black text-white tracking-tight">Platform Operations Overview</h1>
@@ -328,13 +331,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   onClick={refreshAll}
                   className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Refresh Metrics</span>
+                  <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${isRefreshing ? 'animate-spin' : ''}`} />
+                  <span>{isRefreshing ? 'Refreshing...' : 'Refresh Metrics'}</span>
                 </button>
               </div>
 
-              {/* KPI Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* KPI Cards (with crisp skeleton shimmer while refreshing) */}
+              {isRefreshing ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map((idx) => (
+                    <div key={idx} className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3 h-28">
+                      <div className="w-28 h-4 rounded skeleton-shimmer" />
+                      <div className="w-16 h-7 rounded skeleton-shimmer" />
+                      <div className="w-32 h-3 rounded skeleton-shimmer" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>Registered Accounts</span>
@@ -379,6 +393,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   </div>
                 </div>
               </div>
+              )}
 
               {/* Recent Users & Recent Lectures Split */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

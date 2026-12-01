@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
+  Loader2,
 } from 'lucide-react';
 
 interface AuthPageProps {
@@ -40,6 +41,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [submittingState, setSubmittingState] = useState<'form' | 'demo-user' | 'demo-admin' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,12 +52,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const isSignUp = mode === 'signup';
 
   const handleModeSwitch = (nextMode: 'login' | 'signup') => {
+    if (submittingState) return;
     setMode(nextMode);
     setError(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingState) return;
     setError(null);
 
     if (!email.trim()) {
@@ -77,14 +81,19 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         return;
       }
 
-      try {
-        // Public registration always provisions a standard User (Educator) role;
-        // Admin privileges are granted strictly via Role-Based Access Control in Admin Portal.
-        const user = authService.signUp(name, email, password, 'user', institution);
-        onSuccess(user, 'studio');
-      } catch (err: any) {
-        setError(err?.message || 'Unable to create account.');
-      }
+      setSubmittingState('form');
+      setTimeout(() => {
+        try {
+          // Public registration always provisions a standard User (Educator) role;
+          // Admin privileges are granted strictly via Role-Based Access Control in Admin Portal.
+          const user = authService.signUp(name, email, password, 'user', institution);
+          setSubmittingState(null);
+          onSuccess(user, 'studio');
+        } catch (err: any) {
+          setSubmittingState(null);
+          setError(err?.message || 'Unable to create account.');
+        }
+      }, 320);
       return;
     }
 
@@ -93,20 +102,30 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       return;
     }
 
-    try {
-      // Unified login: role is determined by the authenticated account itself
-      const user = authService.signIn(email, password);
-      onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
-    } catch (err: any) {
-      setError(err?.message || 'Sign in failed.');
-    }
+    setSubmittingState('form');
+    setTimeout(() => {
+      try {
+        // Unified login: role is determined by the authenticated account itself
+        const user = authService.signIn(email, password);
+        setSubmittingState(null);
+        onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
+      } catch (err: any) {
+        setSubmittingState(null);
+        setError(err?.message || 'Sign in failed.');
+      }
+    }, 320);
   };
 
   const handleQuickDemo = (targetRole: UserRole) => {
+    if (submittingState) return;
     setError(null);
-    const demo = DEFAULT_USERS[targetRole];
-    const user = authService.signIn(demo.email, 'password');
-    onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
+    setSubmittingState(targetRole === 'admin' ? 'demo-admin' : 'demo-user');
+    setTimeout(() => {
+      const demo = DEFAULT_USERS[targetRole];
+      const user = authService.signIn(demo.email, 'password');
+      setSubmittingState(null);
+      onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
+    }, 300);
   };
 
   return (
@@ -335,10 +354,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2"
+                  disabled={!!submittingState}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-75 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2"
                 >
-                  {isSignUp ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
-                  <span>{isSignUp ? 'Create Account' : 'Sign In'}</span>
+                  {submittingState === 'form' ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{isSignUp ? 'Creating Account...' : 'Signing In...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      {isSignUp ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+                      <span>{isSignUp ? 'Create Account' : 'Sign In'}</span>
+                    </>
+                  )}
                 </button>
               </form>
 
@@ -357,18 +386,26 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
+                    disabled={!!submittingState}
                     onClick={() => handleQuickDemo('user')}
-                    className="py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition flex flex-col items-center gap-0.5"
+                    className="py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-70 text-slate-200 text-[11px] font-semibold border border-slate-700 transition flex flex-col items-center gap-0.5"
                   >
-                    <span>👩‍🏫 Demo User</span>
+                    <span className="flex items-center gap-1">
+                      {submittingState === 'demo-user' ? <Loader2 className="w-3 h-3 animate-spin text-cyan-400" /> : '👩‍🏫'}
+                      <span>{submittingState === 'demo-user' ? 'Loading...' : 'Demo User'}</span>
+                    </span>
                     <span className="text-[9px] text-slate-400 font-mono">sarah.jenkins@mindlinks.ai</span>
                   </button>
                   <button
                     type="button"
+                    disabled={!!submittingState}
                     onClick={() => handleQuickDemo('admin')}
-                    className="py-2 px-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-[11px] font-semibold border border-purple-500/40 transition flex flex-col items-center gap-0.5"
+                    className="py-2 px-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 disabled:opacity-70 text-purple-200 text-[11px] font-semibold border border-purple-500/40 transition flex flex-col items-center gap-0.5"
                   >
-                    <span>🛡️ Demo Admin</span>
+                    <span className="flex items-center gap-1">
+                      {submittingState === 'demo-admin' ? <Loader2 className="w-3 h-3 animate-spin text-purple-400" /> : '🛡️'}
+                      <span>{submittingState === 'demo-admin' ? 'Loading...' : 'Demo Admin'}</span>
+                    </span>
                     <span className="text-[9px] text-purple-300/80 font-mono">admin@mindlinks.ai</span>
                   </button>
                 </div>

@@ -33,6 +33,7 @@ import { LandingPage } from './components/LandingPage';
 import { AuthPage } from './components/AuthPage';
 import { AdminPortal } from './components/AdminPortal';
 import { HistoryModal } from './components/HistoryModal';
+import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
 
 export function App() {
   // Auth & Roles State
@@ -43,6 +44,12 @@ export function App() {
     return initialUser.role === 'admin' ? 'admin' : 'studio';
   });
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [transitionState, setTransitionState] = useState<{
+    active: boolean;
+    variant: 'studio' | 'admin' | 'auth' | 'landing';
+    label: string;
+  } | null>(null);
+  const [isProcessingConcept, setIsProcessingConcept] = useState<boolean>(false);
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
 
@@ -176,21 +183,26 @@ export function App() {
 
       // Save previous state for Undo
       setHistory((prev) => [...prev.slice(-15), { nodes: nodesRef.current, edges: edgesRef.current }]);
+      setIsProcessingConcept(true);
 
       let result: any = null;
 
-      // Use Gemini AI if configured and requested
-      if (engineModeRef.current === 'gemini' && geminiService.hasApiKey()) {
-        try {
-          result = await geminiService.extractWithGemini(text, nodesRef.current, edgesRef.current);
-        } catch (e) {
-          console.warn('Gemini extraction failed, falling back to local NLP:', e);
+      try {
+        // Use Gemini AI if configured and requested
+        if (engineModeRef.current === 'gemini' && geminiService.hasApiKey()) {
+          try {
+            result = await geminiService.extractWithGemini(text, nodesRef.current, edgesRef.current);
+          } catch (e) {
+            console.warn('Gemini extraction failed, falling back to local NLP:', e);
+          }
         }
-      }
 
-      // Fallback or default to local high-speed NLP rule engine
-      if (!result) {
-        result = nlpExtractor.extract(text, nodesRef.current, edgesRef.current);
+        // Fallback or default to local high-speed NLP rule engine
+        if (!result) {
+          result = nlpExtractor.extract(text, nodesRef.current, edgesRef.current);
+        }
+      } finally {
+        setIsProcessingConcept(false);
       }
 
       if (result && (result.nodes.length > 0 || result.edges.length > 0)) {
@@ -489,11 +501,12 @@ export function App() {
     if (!text.trim()) return;
     const trimmed = text.trim();
     if (mode === 'generate') {
+      setIsProcessingConcept(true);
       setInterimTranscript(trimmed);
       setTimeout(() => {
         setInterimTranscript('');
         processSentence(trimmed);
-      }, 250);
+      }, 420);
     } else {
       const newNode: ConceptNode = {
         id: `node-${Date.now()}`,
@@ -548,6 +561,38 @@ export function App() {
     return saved;
   }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle, currentUser]);
 
+  // Smooth Skeleton View Transition Helper
+  const navigateToView = useCallback(
+    (target: 'landing' | 'auth' | 'studio' | 'admin', label?: string) => {
+      setTransitionState({
+        active: true,
+        variant: target,
+        label:
+          label ||
+          (target === 'admin'
+            ? 'Loading Admin Portal...'
+            : target === 'studio'
+              ? 'Preparing Teaching Studio...'
+              : 'Loading MindLinks.ai...'),
+      });
+      setActiveView(target);
+      setTimeout(() => {
+        setTransitionState(null);
+      }, 360);
+    },
+    []
+  );
+
+  // 0. Branded Skeleton Loading Overlay during Page Transitions
+  if (transitionState?.active) {
+    return (
+      <>
+        <PageLoadingSkeleton variant={transitionState.variant} label={transitionState.label} />
+        <ToastContainer />
+      </>
+    );
+  }
+
   // 1. Public Platform Landing Page
   if (activeView === 'landing' || (!currentUser && activeView !== 'auth')) {
     return (
@@ -555,18 +600,18 @@ export function App() {
         <LandingPage
           onLoginClick={() => {
             setAuthMode('login');
-            setActiveView('auth');
+            navigateToView('auth', 'Opening Sign In...');
           }}
           onGetStartedClick={() => {
             setAuthMode('signup');
-            setActiveView('auth');
+            navigateToView('auth', 'Preparing Sign Up...');
           }}
           isSignedIn={!!currentUser}
           onContinueWorkspace={() => {
             if (currentUser?.role === 'admin') {
-              setActiveView('admin');
+              navigateToView('admin', 'Loading Admin Portal...');
             } else {
-              setActiveView('studio');
+              navigateToView('studio', 'Opening Teaching Studio...');
             }
           }}
         />
@@ -583,16 +628,19 @@ export function App() {
           initialMode={authMode}
           onSuccess={(user, targetView) => {
             setCurrentUser(user);
-            setActiveView(targetView);
+            navigateToView(
+              targetView,
+              targetView === 'admin' ? 'Entering Admin Portal...' : 'Launching Teaching Studio...'
+            );
             toastService.success(
               `Welcome, ${user.name}`,
               targetView === 'admin' ? 'Signed in to Admin Portal.' : 'Signed in to User Teaching Studio.'
             );
           }}
-          onBackToLanding={() => setActiveView('landing')}
+          onBackToLanding={() => navigateToView('landing', 'Returning Home...')}
           onCancelToWorkspace={
             currentUser
-              ? () => setActiveView(currentUser.role === 'admin' ? 'admin' : 'studio')
+              ? () => navigateToView(currentUser.role === 'admin' ? 'admin' : 'studio')
               : undefined
           }
         />
@@ -645,18 +693,18 @@ export function App() {
               localStorage.setItem('talkframe_canvas_grid', style);
             }
           }}
-          onOpenLanding={() => setActiveView('landing')}
+          onOpenLanding={() => navigateToView('landing', 'Loading Platform Home...')}
           onOpenStudio={() => {
             logger.info('AdminPortal', `Admin ${currentUser.email} opened User Teaching Canvas`);
-            setActiveView('studio');
+            navigateToView('studio', 'Loading Teaching Canvas...');
           }}
           onRestoreSessionToStudio={(session) => {
             handleRestoreSession(session);
-            setActiveView('studio');
+            navigateToView('studio', `Restoring "${session.title}"...`);
           }}
           onSignOut={() => {
             authService.signOut();
-            setActiveView('landing');
+            navigateToView('landing', 'Signing out...');
           }}
         />
         <ToastContainer />
@@ -733,14 +781,16 @@ export function App() {
         onOpenAssistant={() => setIsAssistantOpen(true)}
         onOpenAuth={() => {
           setAuthMode('login');
-          setActiveView('auth');
+          navigateToView('auth', 'Opening Account Switcher...');
         }}
         onOpenHistory={() => setIsHistoryOpen(true)}
-        onOpenAdminPortal={currentUser.role === 'admin' ? () => setActiveView('admin') : undefined}
-        onOpenLanding={() => setActiveView('landing')}
+        onOpenAdminPortal={
+          currentUser.role === 'admin' ? () => navigateToView('admin', 'Loading Admin Portal...') : undefined
+        }
+        onOpenLanding={() => navigateToView('landing', 'Loading Platform Home...')}
         onSignOut={() => {
           authService.signOut();
-          setActiveView('landing');
+          navigateToView('landing', 'Signing out...');
         }}
       />
 
@@ -794,6 +844,7 @@ export function App() {
             focusedNodeId={focusedNodeId}
             interimTranscript={interimTranscript}
             isListening={isListening || isSimulating}
+            isProcessingConcept={isProcessingConcept}
             onFocusNode={(id) => setFocusedNodeId(id)}
             onDeleteNode={handleDeleteNode}
             onUpdateNodeLabel={handleUpdateNodeLabel}

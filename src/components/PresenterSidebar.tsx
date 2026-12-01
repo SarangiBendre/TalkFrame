@@ -137,7 +137,7 @@ export const PresenterSidebar: React.FC<PresenterSidebarProps> = ({
   }
 
   return (
-    <div className="w-[380px] h-full flex flex-col bg-slate-950/95 border-r border-slate-800/80 text-slate-200 select-none z-20 transition-all duration-300 shrink-0">
+    <div className="w-[330px] lg:w-[350px] h-full flex flex-col bg-slate-950/95 border-r border-slate-800/80 text-slate-200 select-none z-20 transition-all duration-300 shrink-0">
       {/* Sidebar Header & Tab Switcher */}
       <div className="p-3.5 border-b border-slate-800/80 bg-slate-950">
         <div className="flex items-center justify-between mb-2.5">

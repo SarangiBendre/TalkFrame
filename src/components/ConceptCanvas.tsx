@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronUp,
   Eraser,
+  Loader2,
 } from 'lucide-react';
 
 interface ConceptCanvasProps {
@@ -34,6 +35,7 @@ interface ConceptCanvasProps {
   focusedNodeId: string | null;
   interimTranscript?: string;
   isListening?: boolean;
+  isProcessingConcept?: boolean;
   onFocusNode: (id: string | null) => void;
   onDeleteNode: (id: string) => void;
   onUpdateNodeLabel: (id: string, newLabel: string) => void;
@@ -56,6 +58,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   focusedNodeId,
   interimTranscript = '',
   isListening = false,
+  isProcessingConcept = false,
   onFocusNode,
   onDeleteNode,
   onUpdateNodeLabel,
@@ -640,8 +643,8 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         })}
       </div>
 
-      {/* Floating Canvas Viewport HUD (Zoom, Manual Entry, Fit, Erase, Style) */}
-      <div className="canvas-hud absolute bottom-5 right-5 flex items-center gap-1.5 p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60">
+      {/* Floating Canvas Viewport HUD (Top-Right to avoid overlapping Bottom Manual Bar) */}
+      <div className="canvas-hud absolute top-4 right-4 flex items-center gap-1 p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60">
         {/* Zoom Out Button */}
         <button
           onClick={() => zoomToCenter(scale * 0.85)}
@@ -689,10 +692,10 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
             </button>
           )}
 
-          {/* Quick Zoom Presets Popover */}
+          {/* Quick Zoom Presets Popover (Opens downward from Top-Right HUD) */}
           {isZoomMenuOpen && !isEditingZoom && (
             <div
-              className="absolute bottom-full right-0 mb-2 w-44 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 text-xs animate-pop-in space-y-1"
+              className="absolute top-full right-0 mt-2 w-44 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 text-xs animate-pop-in space-y-1"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
@@ -995,17 +998,37 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
           {/* Intelligent Concept Generator Button */}
           <button
             onClick={() => handleQuickAddConcept('generate')}
+            disabled={isProcessingConcept}
             title="Generate & Link Diagram Automatically from Topic / Phrase"
-            className="px-3 sm:px-3.5 py-1.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition shrink-0"
+            className="px-3 sm:px-3.5 py-1.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-70 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition shrink-0"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Generate</span>
+            {isProcessingConcept ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5" />
+            )}
+            <span>{isProcessingConcept ? 'Generating...' : 'Generate'}</span>
           </button>
         </div>
       )}
 
+      {/* Floating Concept Synthesis Thinking Loader */}
+      {isProcessingConcept && (
+        <div className="canvas-hud absolute bottom-20 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl glass-panel shadow-2xl border border-indigo-500/50 z-30 animate-pop-in pointer-events-none flex items-center gap-2.5">
+          <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin shrink-0" />
+          <span className="text-xs font-semibold text-indigo-200 tracking-wide">
+            Synthesizing concepts &amp; links
+          </span>
+          <div className="flex items-center gap-1 ml-0.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-neural-dot-1" />
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-neural-dot-2" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-neural-dot-3" />
+          </div>
+        </div>
+      )}
+
       {/* Floating Live Broadcast Subtitle Ribbon */}
-      {isListening && interimTranscript && (
+      {isListening && interimTranscript && !isProcessingConcept && (
         <div className="canvas-hud absolute bottom-20 left-1/2 -translate-x-1/2 max-w-lg w-auto px-4 py-2 rounded-2xl glass-panel shadow-2xl border border-cyan-500/50 text-center z-30 animate-pop-in pointer-events-none flex items-center gap-2.5">
           <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0" />
           <p className="text-xs font-semibold text-cyan-200 tracking-wide line-clamp-2 italic">
