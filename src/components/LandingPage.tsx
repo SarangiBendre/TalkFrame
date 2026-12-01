@@ -22,27 +22,94 @@ interface LandingPageProps {
   onContinueWorkspace?: () => void;
 }
 
-interface UseCaseSpotlight {
-  id: string;
-  tabLabel: string;
-  spokenInput: string;
-  title: string;
-  summary: string;
-  takeaways: string[];
-}
+type RevealVariant =
+  | 'rise'
+  | 'slide-left'
+  | 'slide-right'
+  | 'spring-left'
+  | 'spring-right'
+  | 'focus-left'
+  | 'focus-right'
+  | 'diagonal-left'
+  | 'diagonal-right'
+  | 'scale-left'
+  | 'scale-right';
+
+const REVEAL_CONFIG: Record<
+  RevealVariant,
+  { hidden: string; visible: string; timing: string }
+> = {
+  rise: {
+    hidden: 'opacity-0 translate-y-6',
+    visible: 'opacity-100 translate-y-0',
+    timing: 'duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+  },
+  'slide-left': {
+    hidden: 'opacity-0 -translate-x-14',
+    visible: 'opacity-100 translate-x-0',
+    timing: 'duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+  },
+  'slide-right': {
+    hidden: 'opacity-0 translate-x-14',
+    visible: 'opacity-100 translate-x-0',
+    timing: 'duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+  },
+  'spring-left': {
+    hidden: 'opacity-0 -translate-x-16 scale-[0.94]',
+    visible: 'opacity-100 translate-x-0 scale-100',
+    timing: 'duration-[850ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]',
+  },
+  'spring-right': {
+    hidden: 'opacity-0 translate-x-16 scale-[0.94]',
+    visible: 'opacity-100 translate-x-0 scale-100',
+    timing: 'duration-[850ms] ease-[cubic-bezier(0.34,1.56,0.64,1)]',
+  },
+  'focus-left': {
+    hidden: 'opacity-0 -translate-x-10 blur-[6px]',
+    visible: 'opacity-100 translate-x-0 blur-0',
+    timing: 'duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
+  },
+  'focus-right': {
+    hidden: 'opacity-0 translate-x-10 blur-[6px]',
+    visible: 'opacity-100 translate-x-0 blur-0',
+    timing: 'duration-[800ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
+  },
+  'diagonal-left': {
+    hidden: 'opacity-0 -translate-x-12 translate-y-6',
+    visible: 'opacity-100 translate-x-0 translate-y-0',
+    timing: 'duration-750 ease-out',
+  },
+  'diagonal-right': {
+    hidden: 'opacity-0 translate-x-12 -translate-y-6',
+    visible: 'opacity-100 translate-x-0 translate-y-0',
+    timing: 'duration-750 ease-out',
+  },
+  'scale-left': {
+    hidden: 'opacity-0 -translate-x-12 scale-90',
+    visible: 'opacity-100 translate-x-0 scale-100',
+    timing: 'duration-[800ms] ease-[cubic-bezier(0.25,1,0.5,1)]',
+  },
+  'scale-right': {
+    hidden: 'opacity-0 translate-x-12 scale-90',
+    visible: 'opacity-100 translate-x-0 scale-100',
+    timing: 'duration-[800ms] ease-[cubic-bezier(0.25,1,0.5,1)]',
+  },
+};
 
 interface ScrollRevealProps {
   children: React.ReactNode;
+  variant?: RevealVariant;
   delayMs?: number;
   className?: string;
 }
 
 /**
- * Reveals content once it enters the viewport with a smooth upward slide,
- * supporting staggered delays so sections and features appear one by one.
+ * Scroll-triggered directional reveal wrapper supporting distinct entrance
+ * choreography per section/row as content enters the viewport.
  */
 const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
+  variant = 'rise',
   delayMs = 0,
   className = '',
 }) => {
@@ -70,19 +137,21 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
           }
         }
       },
-      { threshold: 0.05, rootMargin: '0px 0px -16px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, [visible]);
 
+  const cfg = REVEAL_CONFIG[variant];
+
   return (
     <div
       ref={ref}
       style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-7'
+      className={`transition-all will-change-transform ${cfg.timing} ${
+        visible ? cfg.visible : cfg.hidden
       } ${className}`}
     >
       {children}
@@ -90,10 +159,27 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
   );
 };
 
-const USE_CASES: UseCaseSpotlight[] = [
+interface UseCaseRow {
+  id: string;
+  label: string;
+  accentBorder: string;
+  accentDot: string;
+  icon: React.ReactNode;
+  spokenInput: string;
+  title: string;
+  summary: string;
+  takeaways: string[];
+  leftVariant: RevealVariant;
+  rightVariant: RevealVariant;
+}
+
+const USE_CASES: UseCaseRow[] = [
   {
     id: 'lectures',
-    tabLabel: 'Live Lectures',
+    label: 'Live Lectures',
+    accentBorder: 'border-cyan-500/35 hover:border-cyan-400/60',
+    accentDot: 'text-cyan-300',
+    icon: <Mic className="w-4 h-4 text-cyan-400" />,
     spokenInput:
       '"Neural networks learn by adjusting connection weights across layers whenever prediction errors flow backward."',
     title: 'Teach smoothly without breaking your flow',
@@ -104,10 +190,15 @@ const USE_CASES: UseCaseSpotlight[] = [
       'Review live transcript history side-by-side as ideas take shape',
       'Export clean lecture summaries (.md) immediately after your session',
     ],
+    leftVariant: 'slide-left',
+    rightVariant: 'slide-right',
   },
   {
     id: 'brainstorm',
-    tabLabel: 'Brainstorming',
+    label: 'Brainstorming',
+    accentBorder: 'border-indigo-500/35 hover:border-indigo-400/60',
+    accentDot: 'text-indigo-300',
+    icon: <PenLine className="w-4 h-4 text-indigo-400" />,
     spokenInput:
       '"Keep instant voice mapping on the client, then layer clear visual branches for quick team alignment."',
     title: 'Capture fast ideas before they slip away',
@@ -118,10 +209,15 @@ const USE_CASES: UseCaseSpotlight[] = [
       'Freeform drag-and-drop arrangement across an expansive workspace',
       'Switch cleanly between dotted matrix, blueprint grid, or solid canvas styles',
     ],
+    leftVariant: 'diagonal-left',
+    rightVariant: 'diagonal-right',
   },
   {
     id: 'study',
-    tabLabel: 'Study & Review',
+    label: 'Study & Review',
+    accentBorder: 'border-emerald-500/35 hover:border-emerald-400/60',
+    accentDot: 'text-emerald-300',
+    icon: <Sparkles className="w-4 h-4 text-emerald-400" />,
     spokenInput:
       '"Photosynthesis captures light energy in thylakoids before driving the Calvin cycle inside the chloroplast stroma."',
     title: 'Turn dense notes into clear visual takeaways',
@@ -132,15 +228,33 @@ const USE_CASES: UseCaseSpotlight[] = [
       'Save and restore past study sessions with styling intact',
       'Download sharp PNG graphics or scalable SVGs for revision decks',
     ],
+    leftVariant: 'focus-left',
+    rightVariant: 'focus-right',
   },
 ];
 
-const WORKFLOW_DETAILS = [
+interface FeatureRow {
+  id: string;
+  label: string;
+  shortHint: string;
+  accentGlow: string;
+  badgeColor: string;
+  icon: React.ReactNode;
+  headline: string;
+  description: string;
+  highlights: string[];
+  leftVariant: RevealVariant;
+  rightVariant: RevealVariant;
+}
+
+const FEATURE_ROWS: FeatureRow[] = [
   {
     id: 'voice',
     label: 'Natural Speech Capture',
-    shortHint: 'Real-time voice pause detection',
-    icon: <Volume2 className="w-4 h-4 text-cyan-400" />,
+    shortHint: 'Adaptive pause detection for uninterrupted explaining',
+    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(34,211,238,0.3)] border-cyan-500/30',
+    badgeColor: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30',
+    icon: <Volume2 className="w-5 h-5 text-cyan-400" />,
     headline: 'Speak naturally without interrupting your train of thought',
     description:
       'Adaptive pause detection listens calmly as you speak, grouping related phrases on natural pauses and weaving visual connections in real time. Need to step aside or answer a question? Pause anytime and resume right where you left off.',
@@ -149,12 +263,16 @@ const WORKFLOW_DETAILS = [
       'Multi-language voice recognition built directly into the browser',
       'Live transcript feed synchronized cleanly beside your workspace',
     ],
+    leftVariant: 'spring-left',
+    rightVariant: 'spring-right',
   },
   {
     id: 'canvas',
     label: 'Interactive Workspace',
-    shortHint: 'Drag, edit, and style freely',
-    icon: <PenLine className="w-4 h-4 text-indigo-400" />,
+    shortHint: 'Freeform layout, inline edits, and tailored grid styles',
+    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(129,140,248,0.3)] border-indigo-500/30',
+    badgeColor: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30',
+    icon: <PenLine className="w-5 h-5 text-indigo-400" />,
     headline: 'Shape, refine, and organize every concept effortlessly',
     description:
       'Never feel boxed into rigid templates. Drag any node freely, edit titles inline, branch out custom child ideas, switch dot or grid textures, and zoom smoothly to inspect every link with precision.',
@@ -163,12 +281,16 @@ const WORKFLOW_DETAILS = [
       'Switchable dotted, blueprint grid, and clean dark or light boards',
       'Instant inline creation for voice-free manual mapping',
     ],
+    leftVariant: 'focus-left',
+    rightVariant: 'focus-right',
   },
   {
     id: 'assistant',
     label: 'AI Teaching Assistant',
-    shortHint: 'Turn outlines into clarity',
-    icon: <Sparkles className="w-4 h-4 text-emerald-400" />,
+    shortHint: 'Condense notes and outlines onto your visual board',
+    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(52,211,153,0.3)] border-emerald-500/30',
+    badgeColor: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
+    icon: <Sparkles className="w-5 h-5 text-emerald-400" />,
     headline: 'Distill lesson outlines and paragraphs in seconds',
     description:
       'Preparing a talk or condensing reading notes? Open the built-in Teaching Assistant to turn structured paragraphs into visual concept webs and browse proven phrasing patterns for clearer explanations.',
@@ -177,12 +299,16 @@ const WORKFLOW_DETAILS = [
       'Guided phrasing patterns designed for clearer explanations',
       'Helpful workflow cues adapted to your current session state',
     ],
+    leftVariant: 'diagonal-left',
+    rightVariant: 'diagonal-right',
   },
   {
     id: 'export',
     label: 'History & Clean Exports',
-    shortHint: 'Save and share crisp visuals',
-    icon: <Sliders className="w-4 h-4 text-sky-400" />,
+    shortHint: 'Restore previous sessions or share presentation graphics',
+    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(56,189,248,0.3)] border-sky-500/30',
+    badgeColor: 'text-sky-300 bg-sky-500/10 border-sky-500/30',
+    icon: <Sliders className="w-5 h-5 text-sky-400" />,
     headline: 'Save sessions and share crisp diagrams anywhere',
     description:
       'Archive important sessions to your personal History and reload any board later with its exact layout preserved. Export print-ready PNGs, crisp vector SVGs for slides, or clean Markdown study outlines.',
@@ -191,6 +317,8 @@ const WORKFLOW_DETAILS = [
       'Crisp PNG, scalable vector SVG, JSON, and Markdown exports',
       'Full undo support with safe confirmation before clearing boards',
     ],
+    leftVariant: 'scale-left',
+    rightVariant: 'scale-right',
   },
 ];
 
@@ -200,14 +328,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   isSignedIn = false,
   onContinueWorkspace,
 }) => {
-  const [selectedUseCaseId, setSelectedUseCaseId] = useState<string>(USE_CASES[0].id);
-  const [selectedWorkflowId, setSelectedWorkflowId] = useState<string>(WORKFLOW_DETAILS[0].id);
-
-  const activeUseCase =
-    USE_CASES.find((uc) => uc.id === selectedUseCaseId) || USE_CASES[0];
-  const activeWorkflow =
-    WORKFLOW_DETAILS.find((w) => w.id === selectedWorkflowId) || WORKFLOW_DETAILS[0];
-
   return (
     <div className="flex-1 min-h-0 w-full bg-[#060913] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
       {/* Interactive 2D Spider-Web Background Moving with Cursor & Subtle Ambient Glows */}
@@ -299,177 +419,164 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 2. INTERACTIVE USE-CASE SPOTLIGHT — Smooth Scroll Reveal + Tab Animations */}
-        <section className="space-y-7">
-          <ScrollReveal delayMs={40}>
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div className="space-y-2 text-left">
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  Built for Real Conversations &amp; Thinking
-                </h2>
-                <p className="text-sm text-slate-400 max-w-xl leading-relaxed">
-                  Choose a scenario below to see how MindLinks.ai adapts naturally to the way you speak and structure ideas.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {USE_CASES.map((uc) => {
-                  const isActive = uc.id === activeUseCase.id;
-                  return (
-                    <button
-                      key={uc.id}
-                      type="button"
-                      onClick={() => setSelectedUseCaseId(uc.id)}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 border ${
-                        isActive
-                          ? 'bg-indigo-600/25 border-cyan-400/70 text-white shadow-[0_0_20px_-4px_rgba(56,189,248,0.42)] -translate-y-0.5'
-                          : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
-                      }`}
-                    >
-                      {uc.tabLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal delayMs={140}>
-            <div className="rounded-3xl bg-slate-900/85 backdrop-blur-md border border-slate-800/90 hover:border-slate-700/90 p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center shadow-xl shadow-black/40 transition-colors duration-300">
-              <div key={`${activeUseCase.id}-quote`} className="lg:col-span-5 space-y-4 animate-detail-in text-left">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 shadow-[0_0_14px_-4px_rgba(6,182,212,0.3)]">
-                  <Mic className="w-3.5 h-3.5 animate-pulse" />
-                  <span>Spoken Moment</span>
-                </div>
-                <blockquote className="text-sm sm:text-base text-slate-100 leading-relaxed font-medium border-l-2 border-cyan-400 pl-4">
-                  {activeUseCase.spokenInput}
-                </blockquote>
-              </div>
-
-              <div
-                key={`${activeUseCase.id}-details`}
-                className="lg:col-span-7 space-y-4 animate-detail-in lg:border-l lg:border-slate-800 lg:pl-8 text-left"
-              >
-                <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                  {activeUseCase.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {activeUseCase.summary}
-                </p>
-                <div className="space-y-2.5 pt-1">
-                  {activeUseCase.takeaways.map((item, idx) => (
-                    <div
-                      key={item}
-                      style={{ animationDelay: `${80 + idx * 90}ms`, opacity: 0 }}
-                      className="animate-detail-in flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-200"
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </ScrollReveal>
-        </section>
-
-        {/* 3. ONE-BY-ONE SCROLL-REVEAL FEATURES EXPLORER */}
-        <section className="space-y-7 pb-8">
-          <ScrollReveal delayMs={40}>
+        {/* 2. SCENARIO SHOWCASE — Feature on Left (from Left), Description on Right (from Right), Varied Motion */}
+        <section className="space-y-10">
+          <ScrollReveal variant="rise" delayMs={40}>
             <div className="space-y-2 text-left">
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Everything You Need on One Focused Board
+                Built for Real Conversations &amp; Thinking
               </h2>
-              <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
-                Explore each core capability designed to turn live spoken ideas into clear, shareable visual notes.
+              <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
+                See how MindLinks.ai adapts naturally across everyday teaching, collaborative brainstorming, and focused study review.
               </p>
             </div>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Sequential One-by-One Scroll Reveal Feature List */}
-            <div className="lg:col-span-5 flex flex-col gap-3">
-              {WORKFLOW_DETAILS.map((item, index) => {
-                const isActive = item.id === activeWorkflow.id;
-                return (
-                  <ScrollReveal key={item.id} delayMs={index * 130}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedWorkflowId(item.id)}
-                      className={`w-full p-4 rounded-2xl border text-left transition-all duration-300 flex items-center justify-between gap-3 group ${
-                        isActive
-                          ? 'bg-slate-900/95 border-cyan-500/65 text-white shadow-[0_0_26px_-6px_rgba(6,182,212,0.34)] -translate-y-0.5'
-                          : 'bg-slate-900/55 border-slate-800/85 text-slate-400 hover:text-slate-200 hover:bg-slate-900/85 hover:border-slate-700'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3.5 min-w-0">
-                        <span
-                          className={`w-10 h-10 rounded-xl bg-slate-950 border flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${
-                            isActive ? 'border-cyan-500/50' : 'border-slate-800'
-                          }`}
-                        >
-                          {item.icon}
-                        </span>
-                        <span className="flex flex-col min-w-0">
-                          <span className="text-sm font-bold leading-snug truncate">
-                            {item.label}
-                          </span>
-                          <span className="text-[11px] text-slate-400/90 font-medium truncate">
-                            {item.shortHint}
-                          </span>
-                        </span>
-                      </span>
-                      <ArrowRight
-                        className={`w-4 h-4 shrink-0 transition-all duration-300 ${
-                          isActive
-                            ? 'text-cyan-400 translate-x-0.5'
-                            : 'text-slate-600 group-hover:text-slate-400 group-hover:translate-x-0.5'
-                        }`}
-                      />
-                    </button>
-                  </ScrollReveal>
-                );
-              })}
-            </div>
-
-            {/* Active Feature Showcase Card with Staggered Reveal */}
-            <ScrollReveal delayMs={320} className="lg:col-span-7 flex">
+          <div className="space-y-6">
+            {USE_CASES.map((uc) => (
               <div
-                key={activeWorkflow.id}
-                className="w-full rounded-3xl bg-slate-900/90 backdrop-blur-md border border-slate-800/90 p-6 sm:p-9 flex flex-col justify-between space-y-6 animate-detail-in shadow-xl shadow-black/40 text-left"
+                key={uc.id}
+                className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch overflow-x-clip"
               >
-                <div className="space-y-4">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold text-slate-200">
-                    {activeWorkflow.icon}
-                    <span>{activeWorkflow.label}</span>
-                  </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-white leading-snug tracking-tight">
-                    {activeWorkflow.headline}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    {activeWorkflow.description}
-                  </p>
-                </div>
-
-                <div className="space-y-3 pt-5 border-t border-slate-800/90">
-                  {activeWorkflow.highlights.map((h, idx) => (
-                    <div
-                      key={h}
-                      style={{ animationDelay: `${90 + idx * 90}ms`, opacity: 0 }}
-                      className="animate-detail-in flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-200"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 mt-1.5 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-                      <span>{h}</span>
+                {/* Left Column: Scenario Feature / Spoken Moment (Slides in from Left) */}
+                <ScrollReveal variant={uc.leftVariant} delayMs={40} className="lg:col-span-5 flex">
+                  <div
+                    className={`w-full rounded-3xl bg-slate-900/85 backdrop-blur-md border ${uc.accentBorder} p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-lg shadow-black/35 transition-colors duration-300 text-left`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="inline-flex items-center gap-2.5 text-sm sm:text-base font-black text-white">
+                        <span className="w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+                          {uc.icon}
+                        </span>
+                        <span>{uc.label}</span>
+                      </span>
+                      <span className={`text-[11px] font-semibold ${uc.accentDot}`}>
+                        Spoken Moment
+                      </span>
                     </div>
-                  ))}
-                </div>
+
+                    <blockquote className="text-sm text-slate-200 leading-relaxed font-medium border-l-2 border-cyan-400/75 pl-4">
+                      {uc.spokenInput}
+                    </blockquote>
+                  </div>
+                </ScrollReveal>
+
+                {/* Right Column: Scenario Description & Takeaways (Slides in from Right) */}
+                <ScrollReveal variant={uc.rightVariant} delayMs={150} className="lg:col-span-7 flex">
+                  <div className="w-full rounded-3xl bg-slate-900/75 backdrop-blur-md border border-slate-800/90 hover:border-slate-700/90 p-6 sm:p-8 flex flex-col justify-between space-y-4 shadow-lg shadow-black/35 transition-colors duration-300 text-left">
+                    <div className="space-y-2.5">
+                      <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                        {uc.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {uc.summary}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-slate-800/80">
+                      {uc.takeaways.map((item) => (
+                        <div
+                          key={item}
+                          className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-200"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </ScrollReveal>
               </div>
-            </ScrollReveal>
+            ))}
+          </div>
+        </section>
+
+        {/* 3. CORE PLATFORM FEATURES — Feature on Left (from Left), Description on Right (from Right), Distinct Animations */}
+        <section className="space-y-10 pb-8">
+          <ScrollReveal variant="rise" delayMs={40}>
+            <div className="space-y-2 text-left">
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                Everything You Need on One Focused Board
+              </h2>
+              <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
+                Every core capability works together quietly so you can focus purely on explaining ideas clearly.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          <div className="space-y-6">
+            {FEATURE_ROWS.map((feature) => (
+              <div
+                key={feature.id}
+                className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch overflow-x-clip"
+              >
+                {/* Left Column: Feature Highlight Card (Enters from Left with row-specific animation) */}
+                <ScrollReveal
+                  variant={feature.leftVariant}
+                  delayMs={40}
+                  className="lg:col-span-5 flex"
+                >
+                  <div
+                    className={`w-full rounded-3xl bg-slate-900/90 backdrop-blur-md border p-6 sm:p-8 flex flex-col justify-between space-y-5 shadow-lg shadow-black/40 transition-all duration-300 text-left ${feature.accentGlow}`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span className="w-12 h-12 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+                        {feature.icon}
+                      </span>
+                      <div className="space-y-1">
+                        <span
+                          className={`inline-flex px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wide uppercase ${feature.badgeColor}`}
+                        >
+                          Core Capability
+                        </span>
+                        <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                          {feature.label}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                      {feature.shortHint}
+                    </p>
+                  </div>
+                </ScrollReveal>
+
+                {/* Right Column: Detailed Feature Description & Key Points (Enters from Right with paired distinct animation) */}
+                <ScrollReveal
+                  variant={feature.rightVariant}
+                  delayMs={170}
+                  className="lg:col-span-7 flex"
+                >
+                  <div className="w-full rounded-3xl bg-slate-900/80 backdrop-blur-md border border-slate-800/90 hover:border-slate-700/90 p-6 sm:p-8 flex flex-col justify-between space-y-5 shadow-lg shadow-black/35 transition-colors duration-300 text-left">
+                    <div className="space-y-3">
+                      <h4 className="text-lg sm:text-xl font-black text-white leading-snug tracking-tight">
+                        {feature.headline}
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {feature.description}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2.5 pt-4 border-t border-slate-800/90">
+                      {feature.highlights.map((h) => (
+                        <div
+                          key={h}
+                          className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-200"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 mt-1.5 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                          <span>{h}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </ScrollReveal>
+              </div>
+            ))}
           </div>
         </section>
 
         {/* Minimal Footer */}
-        <ScrollReveal delayMs={80}>
+        <ScrollReveal variant="rise" delayMs={60}>
           <footer className="border-t border-slate-800/80 pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <span className="font-semibold text-slate-400">MindLinks.ai • Connect Ideas</span>
             <span>Real-time speech-to-visual knowledge workspace</span>
