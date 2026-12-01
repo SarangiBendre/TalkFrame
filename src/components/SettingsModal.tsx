@@ -139,20 +139,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-white text-base">MindLinks.ai Settings</h3>
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
-                    isAdmin
-                      ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                      : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                  }`}
-                >
-                  {isAdmin ? 'Admin Console' : 'Educator Preferences'}
-                </span>
+                {isAdmin && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    Admin Console
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400">
                 {isAdmin
                   ? 'Manage platform telemetry, global AI engines, and system diagnostics'
-                  : 'Customize your speech capture, canvas visuals, and teaching workspace'}
+                  : 'Customize your speech capture, canvas visuals, and workspace'}
               </p>
             </div>
           </div>
@@ -191,8 +187,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span>Canvas Styling</span>
             </button>
 
-            {/* Admin Tabs */}
-            {isAdmin ? (
+            {/* Admin Tabs (Strictly invisible to standard users) */}
+            {isAdmin && (
               <>
                 <button
                   onClick={() => setActiveTab('admin-ai')}
@@ -203,7 +199,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                  <span>AI & API Keys (Admin)</span>
+                  <span>AI & API Keys</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('admin-system')}
@@ -214,13 +210,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }`}
                 >
                   <Shield className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Telemetry & Logs (Admin)</span>
+                  <span>Telemetry & Logs</span>
                 </button>
               </>
-            ) : (
-              <span className="text-[10px] text-slate-500 font-mono ml-auto mr-1">
-                Admin controls hidden (User mode)
-              </span>
             )}
           </div>
         </div>

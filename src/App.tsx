@@ -660,9 +660,9 @@ export function App() {
             <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto">
               <Lock className="w-6 h-6 text-rose-400" />
             </div>
-            <h2 className="text-lg font-black text-white">Role-Based Access Restricted</h2>
+            <h2 className="text-lg font-black text-white">Access Restricted</h2>
             <p className="text-xs text-slate-400">
-              Your current account has <span className="font-bold text-cyan-300">User</span> privileges. Administrator permissions are required to access the Admin Portal.
+              You do not have permission to view this section. Please return to your workspace.
             </p>
             <button
               type="button"

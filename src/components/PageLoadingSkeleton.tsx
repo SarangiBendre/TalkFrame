@@ -13,8 +13,8 @@ export const PageLoadingSkeleton: React.FC<PageLoadingSkeletonProps> = ({
   return (
     <div className="w-screen h-screen max-w-[100vw] bg-[#070b14] text-slate-100 flex flex-col overflow-hidden select-none animate-fadeIn">
       {/* Top Skeleton Header */}
-      <div className="h-16 px-5 bg-slate-950/95 border-b border-slate-800/80 flex items-center justify-between gap-4 shrink-0">
-        <BrandLogo size={36} animated={false} withText={true} />
+      <div className="h-[74px] px-5 bg-slate-950/95 border-b border-slate-800/80 flex items-center justify-between gap-4 shrink-0">
+        <BrandLogo size={44} animated={false} withText={true} />
         <div className="flex items-center gap-2.5">
           <div className="w-24 h-8 rounded-xl skeleton-shimmer border border-slate-800" />
           <div className="w-28 h-8 rounded-xl skeleton-shimmer border border-slate-800 hidden sm:block" />

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { authService, DEFAULT_USERS } from '../services/authService';
-import type { UserProfile, UserRole } from '../types';
+import type { UserProfile } from '../types';
 import { BrandLogo } from './BrandLogo';
 import {
   Mail,
@@ -14,7 +14,6 @@ import {
   ArrowRight,
   Mic,
   GitBranch,
-  Shield,
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
@@ -41,7 +40,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [submittingState, setSubmittingState] = useState<'form' | 'demo-user' | 'demo-admin' | null>(null);
+  const [submittingState, setSubmittingState] = useState<'form' | 'demo' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -84,8 +83,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       setSubmittingState('form');
       setTimeout(() => {
         try {
-          // Public registration always provisions a standard User (Educator) role;
-          // Admin privileges are granted strictly via Role-Based Access Control in Admin Portal.
           const user = authService.signUp(name, email, password, 'user', institution);
           setSubmittingState(null);
           onSuccess(user, 'studio');
@@ -105,7 +102,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setSubmittingState('form');
     setTimeout(() => {
       try {
-        // Unified login: role is determined by the authenticated account itself
         const user = authService.signIn(email, password);
         setSubmittingState(null);
         onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
@@ -116,38 +112,31 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }, 320);
   };
 
-  const handleQuickDemo = (targetRole: UserRole) => {
+  const handleDemoLogin = () => {
     if (submittingState) return;
     setError(null);
-    setSubmittingState(targetRole === 'admin' ? 'demo-admin' : 'demo-user');
+    setSubmittingState('demo');
     setTimeout(() => {
-      const demo = DEFAULT_USERS[targetRole];
-      const user = authService.signIn(demo.email, 'password');
+      const user = authService.signIn(DEFAULT_USERS.user.email, 'password');
       setSubmittingState(null);
-      onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
+      onSuccess(user, 'studio');
     }, 300);
   };
 
   return (
-    <div className="flex-1 min-h-0 w-full bg-[#070b14] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
-      {/* Subtle Ambient Dot Matrix Background */}
-      <div
-        className="fixed inset-0 pointer-events-none opacity-40"
-        style={{
-          backgroundImage: 'radial-gradient(rgba(99, 102, 241, 0.22) 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-        }}
-      />
-      <div className="fixed -top-40 -left-40 w-[480px] h-[480px] rounded-full bg-indigo-600/15 blur-[120px] pointer-events-none" />
-      <div className="fixed -bottom-40 -right-40 w-[480px] h-[480px] rounded-full bg-cyan-500/15 blur-[120px] pointer-events-none" />
+    <div className="flex-1 min-h-0 w-full bg-[#060913] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
+      {/* Subtle 3D Perspective Grid Backdrop (No cheap neon blobs) */}
+      <div className="fixed inset-x-0 bottom-0 h-[50vh] pointer-events-none overflow-hidden opacity-45">
+        <div className="w-[140%] -ml-[20%] h-full landing-3d-floor" />
+      </div>
 
       {/* Main Content Wrapper */}
       <div className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col justify-center">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBackToLanding}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Home</span>
@@ -157,70 +146,65 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <button
               type="button"
               onClick={onCancelToWorkspace}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/40 text-xs font-semibold text-cyan-300 hover:text-white hover:bg-slate-800 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-cyan-300 hover:text-white hover:bg-slate-800 transition"
             >
-              <span>Return to Current Session</span>
+              <span>Return to Workspace</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-          {/* Left Column: MindLinks.ai Unified Sign-In Info */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Column: Clean Brand & Product Value */}
           <div className="lg:col-span-6 space-y-6">
-            <BrandLogo size={48} animated={false} withText={true} />
+            <BrandLogo size={54} animated={false} withText={true} />
 
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
-                <Shield className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Unified Sign In • Automatic Role Routing</span>
-              </div>
               <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-                One sign-in for{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400">
-                  Educators &amp; Admins
+                Your ideas,{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300">
+                  connected visually
                 </span>
                 .
               </h1>
-              <p className="text-sm text-slate-400 leading-relaxed max-w-xl">
-                Use the same login form with your account email. MindLinks.ai verifies your role automatically and directs Users to their Teaching Studio and Administrators to the dedicated Admin Portal.
+              <p className="text-sm text-slate-400 leading-relaxed max-w-md">
+                Sign in or create your MindLinks.ai account to capture live lectures, organize structured concept diagrams, and revisit your saved sessions anytime.
               </p>
             </div>
 
-            {/* Flow Cards */}
             <div className="hidden sm:grid grid-cols-2 gap-3 text-xs">
-              <div className="p-4 rounded-2xl bg-slate-900/80 border border-cyan-500/30 space-y-1.5">
-                <div className="font-bold text-cyan-300 flex items-center gap-1.5">
-                  <Mic className="w-4 h-4" />
-                  <span>User Role → Teaching Studio</span>
+              <div className="p-4 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-1.5">
+                <div className="font-bold text-white flex items-center gap-2">
+                  <Mic className="w-4 h-4 text-cyan-400" />
+                  <span>Voice &amp; Text Capture</span>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Opens the live voice-to-concept diagram canvas, AI teaching assistant, and personal lecture history.
+                  Speak naturally or write notes to create visual concept nodes instantaneously.
                 </p>
               </div>
-              <div className="p-4 rounded-2xl bg-slate-900/80 border border-purple-500/30 space-y-1.5">
-                <div className="font-bold text-purple-300 flex items-center gap-1.5">
-                  <GitBranch className="w-4 h-4" />
-                  <span>Admin Role → Admin Portal</span>
+              <div className="p-4 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-1.5">
+                <div className="font-bold text-white flex items-center gap-2">
+                  <GitBranch className="w-4 h-4 text-indigo-400" />
+                  <span>Interactive Canvas</span>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Opens user &amp; RBAC governance, lecture archive controls, AI settings, and complete system logs.
+                  Drag nodes freely, switch layouts, and export clean diagrams in one click.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Shared Login / Sign Up Form */}
+          {/* Right Column: Unified Login / Sign Up Form */}
           <div className="lg:col-span-6">
-            <div className="w-full max-w-md mx-auto bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5">
-              {/* Top Mode Tabs: Login vs Get Started (Sign Up) */}
+            <div className="w-full max-w-md mx-auto bg-slate-900/95 border border-slate-800 rounded-3xl shadow-2xl shadow-black/60 p-6 sm:p-7 space-y-5">
+              {/* Top Mode Tabs: Login vs Sign Up */}
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800">
                 <button
                   type="button"
                   onClick={() => handleModeSwitch('login')}
                   className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                     !isSignUp
-                      ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-md'
+                      ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -232,7 +216,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   onClick={() => handleModeSwitch('signup')}
                   className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                     isSignUp
-                      ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-md'
+                      ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -244,12 +228,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               {/* Heading */}
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {isSignUp ? 'Get Started with MindLinks.ai' : 'Sign in to MindLinks.ai'}
+                  {isSignUp ? 'Create your account' : 'Sign in to MindLinks.ai'}
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
                   {isSignUp
-                    ? 'Create your free Educator account to start connecting ideas.'
-                    : 'Enter your User or Administrator credentials below.'}
+                    ? 'Enter your details below to get started.'
+                    : 'Enter your email and password to continue.'}
                 </p>
               </div>
 
@@ -265,7 +249,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           type="text"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder="e.g. Prof. Alan Turing"
+                          placeholder="Full name"
                           required
                           className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition"
                         />
@@ -274,7 +258,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-slate-300">
-                        Institution / Organization <span className="text-slate-500 font-normal">(Optional)</span>
+                        Organization <span className="text-slate-500 font-normal">(Optional)</span>
                       </label>
                       <div className="relative">
                         <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -282,7 +266,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           type="text"
                           value={institution}
                           onChange={(e) => setInstitution(e.target.value)}
-                          placeholder="e.g. Department of Computer Science"
+                          placeholder="School or organization"
                           className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition"
                         />
                       </div>
@@ -298,7 +282,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@institution.edu"
+                      placeholder="name@domain.com"
                       required
                       className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
                     />
@@ -355,7 +339,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 <button
                   type="submit"
                   disabled={!!submittingState}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-75 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-75 text-white font-bold text-xs shadow-md shadow-black/40 transition flex items-center justify-center gap-2"
                 >
                   {submittingState === 'form' ? (
                     <>
@@ -371,46 +355,31 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                 </button>
               </form>
 
-              {/* Quick Demo Login Options */}
+              {/* Standard User Demo Preview Only (No admin or private account details exposed) */}
               <div className="pt-3 border-t border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>Quick Demo Accounts:</span>
+                  <span>Quick Preview:</span>
                   <button
                     type="button"
                     onClick={() => handleModeSwitch(isSignUp ? 'login' : 'signup')}
                     className="text-cyan-400 hover:underline font-semibold"
                   >
-                    {isSignUp ? 'Already registered? Login' : 'Need an account? Get Started'}
+                    {isSignUp ? 'Already have an account? Login' : 'Need an account? Sign Up'}
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    disabled={!!submittingState}
-                    onClick={() => handleQuickDemo('user')}
-                    className="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-70 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center justify-center gap-1.5"
-                  >
-                    {submittingState === 'demo-user' ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
-                    ) : (
-                      <User className="w-3.5 h-3.5 text-cyan-400" />
-                    )}
-                    <span>{submittingState === 'demo-user' ? 'Loading...' : 'Demo User'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!!submittingState}
-                    onClick={() => handleQuickDemo('admin')}
-                    className="py-2.5 px-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 disabled:opacity-70 text-purple-200 text-xs font-semibold border border-purple-500/40 transition flex items-center justify-center gap-1.5"
-                  >
-                    {submittingState === 'demo-admin' ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-400" />
-                    ) : (
-                      <Shield className="w-3.5 h-3.5 text-purple-400" />
-                    )}
-                    <span>{submittingState === 'demo-admin' ? 'Loading...' : 'Demo Admin'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={!!submittingState}
+                  onClick={handleDemoLogin}
+                  className="w-full py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-70 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center justify-center gap-1.5"
+                >
+                  {submittingState === 'demo' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                  ) : (
+                    <User className="w-3.5 h-3.5 text-cyan-400" />
+                  )}
+                  <span>{submittingState === 'demo' ? 'Opening Workspace...' : 'Continue with Demo Workspace'}</span>
+                </button>
               </div>
             </div>
           </div>

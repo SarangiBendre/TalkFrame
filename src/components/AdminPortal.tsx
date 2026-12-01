@@ -242,10 +242,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               title="Back to MindLinks.ai Landing Page"
               className="text-left hover:opacity-90 transition"
             >
-              <BrandLogo size={36} animated={false} withText={true} />
+              <BrandLogo size={44} animated={false} withText={true} />
             </button>
           ) : (
-            <BrandLogo size={36} animated={false} withText={true} />
+            <BrandLogo size={44} animated={false} withText={true} />
           )}
           <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/40 text-purple-300 text-[11px] font-black uppercase tracking-wider">
             <Shield className="w-3.5 h-3.5" />

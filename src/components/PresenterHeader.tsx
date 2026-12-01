@@ -130,10 +130,10 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   };
 
   return (
-    <header className="h-[70px] px-3 md:px-5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2 md:gap-4 z-30 select-none max-w-full relative">
-      {/* 1. Left Brand & Emblem (100% Static, no animation effect) */}
+    <header className="h-[74px] px-3 md:px-5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2 md:gap-4 z-30 select-none max-w-full relative">
+      {/* 1. Left Brand & Emblem (100% Static, properly scaled) */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <BrandLogo size={40} animated={false} />
+        <BrandLogo size={46} animated={false} />
       </div>
 
       {/* 2. Center: Live Voice & Speech Control Hub */}
@@ -148,10 +148,10 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
         {/* Primary Mic Toggle Button */}
         <button
           onClick={onToggleMic}
-          className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 sm:gap-2 transition shadow-lg shrink-0 ${
+          className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 sm:gap-2 transition shadow-md shadow-black/40 shrink-0 ${
             isListening
-              ? 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-red-600/30 animate-pulse'
-              : 'bg-gradient-to-r from-cyan-600 via-indigo-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-indigo-600/30'
+              ? 'bg-rose-600 hover:bg-rose-500 text-white'
+              : 'bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white'
           }`}
         >
           {isListening ? (
