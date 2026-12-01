@@ -258,11 +258,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 flex flex-col items-start text-left space-y-5 sm:space-y-6">
             <h1
-              className="animate-landing-rise text-4xl sm:text-5xl lg:text-[3.1rem] font-black tracking-tight text-white leading-[1.14]"
+              className="animate-landing-rise text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-black tracking-tight text-white leading-[1.15]"
               style={{ animationDelay: '60ms' }}
             >
-              Turn spoken thoughts
-              <br className="hidden sm:block" />{' '}
+              <span className="whitespace-nowrap">Turn spoken thoughts</span>
+              <br />
               into{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300 drop-shadow-[0_0_22px_rgba(56,189,248,0.28)]">
                 connected ideas
