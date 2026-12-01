@@ -70,7 +70,10 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   avatar?: string;
+  institution?: string;
+  status?: 'active' | 'suspended';
   createdAt: number;
+  lastLoginAt?: number;
 }
 
 export interface LectureHistoryItem {

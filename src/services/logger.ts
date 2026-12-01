@@ -73,6 +73,10 @@ export class LoggerService {
     return [...this.logs];
   }
 
+  public clearLogs(): void {
+    this.logs = [];
+  }
+
   public exportDiagnostics(): string {
     return JSON.stringify(
       {

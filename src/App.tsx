@@ -28,11 +28,18 @@ import { NodeInspector } from './components/NodeInspector';
 import { ToastContainer } from './components/ToastContainer';
 import { TeachingAssistant } from './components/TeachingAssistant';
 import { AuthModal } from './components/AuthModal';
+import { AuthPage } from './components/AuthPage';
+import { AdminPortal } from './components/AdminPortal';
 import { HistoryModal } from './components/HistoryModal';
 
 export function App() {
   // Auth & Roles State
-  const [currentUser, setCurrentUser] = useState<UserProfile>(() => authService.getCurrentUser());
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => authService.getCurrentUser());
+  const [activeView, setActiveView] = useState<'auth' | 'studio' | 'admin'>(() => {
+    const initialUser = authService.getCurrentUser();
+    if (!initialUser) return 'auth';
+    return initialUser.role === 'admin' ? 'admin' : 'studio';
+  });
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
 
@@ -134,6 +141,9 @@ export function App() {
   useEffect(() => {
     const unsub = authService.subscribe((user) => {
       setCurrentUser(user);
+      if (!user) {
+        setActiveView('auth');
+      }
     });
     return unsub;
   }, []);
@@ -519,12 +529,64 @@ export function App() {
       layoutMode,
       backgroundColor,
       gridStyle,
-      authorRole: currentUser.role,
-      authorName: currentUser.name,
+      authorRole: currentUser?.role || 'user',
+      authorName: currentUser?.name || 'Educator',
     });
     toastService.success('Lecture Saved', `Saved "${saved.title}" to history.`);
     return saved;
   }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle, currentUser]);
+
+  // 1. Dedicated Full-Screen Login & Sign Up Page
+  if (!currentUser || activeView === 'auth') {
+    return (
+      <div className="w-screen h-screen max-w-[100vw] flex flex-col overflow-hidden font-sans bg-[#070b14]">
+        <AuthPage
+          onSuccess={(user, targetView) => {
+            setCurrentUser(user);
+            setActiveView(targetView);
+            toastService.success(
+              `Welcome, ${user.name}`,
+              targetView === 'admin' ? 'Signed in to Admin Portal.' : 'Signed in to MindLinks.ai Studio.'
+            );
+          }}
+          onCancelToStudio={currentUser ? () => setActiveView('studio') : undefined}
+        />
+        <ToastContainer />
+      </div>
+    );
+  }
+
+  // 2. Dedicated Full-Screen Admin Portal
+  if (activeView === 'admin' && currentUser.role === 'admin') {
+    return (
+      <div className="w-screen h-screen max-w-[100vw] flex flex-col overflow-hidden font-sans bg-[#070b14]">
+        <AdminPortal
+          currentUser={currentUser}
+          engineMode={engineMode}
+          layoutMode={layoutMode}
+          gridStyle={gridStyle}
+          onChangeEngineMode={(mode) => setEngineMode(mode)}
+          onChangeLayoutMode={(mode) => setLayoutMode(mode)}
+          onChangeGridStyle={(style) => {
+            setGridStyle(style);
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('talkframe_canvas_grid', style);
+            }
+          }}
+          onOpenStudio={() => setActiveView('studio')}
+          onRestoreSessionToStudio={(session) => {
+            handleRestoreSession(session);
+            setActiveView('studio');
+          }}
+          onSignOut={() => {
+            authService.signOut();
+            setActiveView('auth');
+          }}
+        />
+        <ToastContainer />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -593,8 +655,13 @@ export function App() {
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenAssistant={() => setIsAssistantOpen(true)}
-        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenAuth={() => setActiveView('auth')}
         onOpenHistory={() => setIsHistoryOpen(true)}
+        onOpenAdminPortal={() => setActiveView('admin')}
+        onSignOut={() => {
+          authService.signOut();
+          setActiveView('auth');
+        }}
       />
 
       {/* Main Workspace Area */}

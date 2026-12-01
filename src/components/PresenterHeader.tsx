@@ -30,6 +30,8 @@ import {
   History,
   User,
   Shield,
+  LogOut,
+  LayoutDashboard,
 } from 'lucide-react';
 
 interface PresenterHeaderProps {
@@ -64,6 +66,8 @@ interface PresenterHeaderProps {
   onOpenAssistant: () => void;
   onOpenAuth: () => void;
   onOpenHistory: () => void;
+  onOpenAdminPortal?: () => void;
+  onSignOut?: () => void;
 }
 
 export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
@@ -98,10 +102,13 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   onOpenAssistant,
   onOpenAuth,
   onOpenHistory,
+  onOpenAdminPortal,
+  onSignOut,
 }) => {
   const [exportOpen, setExportOpen] = useState<boolean>(false);
   const [layoutOpen, setLayoutOpen] = useState<boolean>(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState<boolean>(false);
   const [stylePopoverOpen, setStylePopoverOpen] = useState<boolean>(false);
   const [clearModalOpen, setClearModalOpen] = useState<boolean>(false);
   const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
@@ -387,32 +394,77 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
 
-        {/* User Auth & Role Switcher Badge */}
-        <button
-          onClick={onOpenAuth}
-          title={`Signed in as ${currentUser.name} (${currentUser.role === 'admin' ? 'Administrator' : 'Educator'}) - Click to switch role or account`}
-          className={`px-2 sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition shadow-sm shrink-0 ${
-            currentUser.role === 'admin'
-              ? 'bg-purple-950/40 border-purple-500/50 text-purple-200 hover:bg-purple-900/50'
-              : 'bg-cyan-950/40 border-cyan-500/50 text-cyan-200 hover:bg-cyan-900/50'
-          }`}
-        >
-          {currentUser.role === 'admin' ? (
-            <Shield className="w-3.5 h-3.5 text-purple-400" />
-          ) : (
-            <User className="w-3.5 h-3.5 text-cyan-400" />
-          )}
-          <span className="max-w-[70px] sm:max-w-[95px] truncate hidden md:inline">{currentUser.name}</span>
-          <span
-            className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-mono font-bold tracking-wider ${
+        {/* User Auth & Account Menu Badge */}
+        <div className="relative shrink-0">
+          <button
+            onClick={() => setAccountMenuOpen((o) => !o)}
+            title={`Signed in as ${currentUser.name} (${currentUser.role === 'admin' ? 'Administrator' : 'Educator'})`}
+            className={`px-2 sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition shadow-sm shrink-0 ${
               currentUser.role === 'admin'
-                ? 'bg-purple-500/25 text-purple-300'
-                : 'bg-cyan-500/25 text-cyan-300'
+                ? 'bg-purple-950/40 border-purple-500/50 text-purple-200 hover:bg-purple-900/50'
+                : 'bg-cyan-950/40 border-cyan-500/50 text-cyan-200 hover:bg-cyan-900/50'
             }`}
           >
-            {currentUser.role}
-          </span>
-        </button>
+            {currentUser.role === 'admin' ? (
+              <Shield className="w-3.5 h-3.5 text-purple-400" />
+            ) : (
+              <User className="w-3.5 h-3.5 text-cyan-400" />
+            )}
+            <span className="max-w-[70px] sm:max-w-[95px] truncate hidden md:inline">{currentUser.name}</span>
+            <span
+              className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-mono font-bold tracking-wider ${
+                currentUser.role === 'admin'
+                  ? 'bg-purple-500/25 text-purple-300'
+                  : 'bg-cyan-500/25 text-cyan-300'
+              }`}
+            >
+              {currentUser.role}
+            </span>
+          </button>
+
+          {accountMenuOpen && (
+            <div
+              className="absolute right-0 mt-2 w-60 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-2 z-50 text-xs animate-fadeIn"
+              onClick={() => setAccountMenuOpen(false)}
+            >
+              <div className="px-3.5 py-2 border-b border-slate-800 space-y-0.5">
+                <div className="font-bold text-white truncate">{currentUser.name}</div>
+                <div className="text-[11px] text-slate-400 font-mono truncate">{currentUser.email}</div>
+              </div>
+
+              {currentUser.role === 'admin' && onOpenAdminPortal && (
+                <button
+                  onClick={onOpenAdminPortal}
+                  className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-purple-300 hover:bg-purple-500/15 hover:text-purple-200 font-semibold mt-1"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Open Admin Portal</span>
+                </button>
+              )}
+
+              <button
+                onClick={onOpenAuth}
+                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white mt-0.5"
+              >
+                <User className="w-4 h-4 text-cyan-400" />
+                <span>Switch Account / Login Page</span>
+              </button>
+
+              {onSignOut && (
+                <>
+                  <div className="border-t border-slate-800 my-1" />
+                  <button
+                    onClick={onSignOut}
+                    className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign Out</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* More Studio Options Menu */}
         <div className="relative">
