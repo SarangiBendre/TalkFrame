@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
-import { IdeaConstellation3D } from './IdeaConstellation3D';
+import { NeuralSphere3D } from './NeuralSphere3D';
 import {
   Mic,
-  GitBranch,
   ArrowRight,
   LogIn,
   UserPlus,
-  Layers,
   PenLine,
   Sparkles,
   Volume2,
   Sliders,
   Compass,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -22,53 +21,56 @@ interface LandingPageProps {
   onContinueWorkspace?: () => void;
 }
 
-interface InteractiveExample {
+interface UseCaseSpotlight {
   id: string;
   tabLabel: string;
-  layoutBadge: string;
-  spokenSentence: string;
-  rootTitle: string;
-  branches: { label: string; detail: string; relation: string }[];
+  spokenInput: string;
+  title: string;
+  summary: string;
+  takeaways: string[];
 }
 
-const INTERACTIVE_EXAMPLES: InteractiveExample[] = [
+const USE_CASES: UseCaseSpotlight[] = [
   {
-    id: 'pipeline',
-    tabLabel: 'Machine Learning Flow',
-    layoutBadge: 'Sequential Pipeline',
-    spokenSentence:
-      'First we collect raw training data, then preprocess features, train the model weights, and finally evaluate accuracy.',
-    rootTitle: 'ML Workflow',
-    branches: [
-      { label: 'Data Collection', detail: 'Ingest raw datasets', relation: 'Step 1' },
-      { label: 'Preprocessing', detail: 'Clean & normalize features', relation: 'Step 2' },
-      { label: 'Model Training', detail: 'Optimize neural weights', relation: 'Step 3' },
-      { label: 'Evaluation', detail: 'Benchmark validation loss', relation: 'Step 4' },
+    id: 'lectures',
+    tabLabel: 'Live Lectures',
+    spokenInput:
+      '"First we gather raw telemetry, then normalize signal boundaries, and finally synthesize structured insights."',
+    title: 'Teach smoothly without breaking your flow',
+    summary:
+      'Speak naturally while MindLinks.ai captures your voice transcript in real time, segments concepts on natural pauses, and keeps your audience engaged.',
+    takeaways: [
+      'Pause anytime to answer questions without altering your workspace',
+      'Review live transcript history side-by-side',
+      'Export clean lecture notes (.md) immediately after class',
     ],
   },
   {
-    id: 'comparison',
-    tabLabel: 'Database Comparison',
-    layoutBadge: 'Comparison Matrix',
-    spokenSentence:
-      'Relational SQL databases enforce strict schemas and ACID transactions, whereas NoSQL stores offer flexible document scaling.',
-    rootTitle: 'Database Systems',
-    branches: [
-      { label: 'Relational (SQL)', detail: 'Fixed tables, joins & ACID guarantees', relation: 'Structured' },
-      { label: 'Non-Relational (NoSQL)', detail: 'Flexible documents & horizontal scale', relation: 'Distributed' },
+    id: 'brainstorm',
+    tabLabel: 'Brainstorming',
+    spokenInput:
+      '"Compare client-side speed versus cloud semantic reasoning to decide which engine fits our workshop."',
+    title: 'Capture fast ideas before they slip away',
+    summary:
+      'Switch effortlessly between speaking aloud and typing ideas manually. Drag, rename, and organize every concept block to match how you think.',
+    takeaways: [
+      'Manual concept bar for rapid typing and instant generation',
+      'Freeform drag-and-drop repositioning on an infinite board',
+      'Custom dot, grid, or clean dark/light canvas themes',
     ],
   },
   {
-    id: 'taxonomy',
-    tabLabel: 'Biology Concept Tree',
-    layoutBadge: 'Hierarchical Mindmap',
-    spokenSentence:
-      'Photosynthesis converts sunlight into chemical energy through light-dependent reactions in thylakoids and the Calvin cycle in stroma.',
-    rootTitle: 'Photosynthesis',
-    branches: [
-      { label: 'Light Reactions', detail: 'Captures photons to generate ATP & NADPH', relation: 'Stage A' },
-      { label: 'Calvin Cycle', detail: 'Fixes carbon dioxide into glucose molecules', relation: 'Stage B' },
-      { label: 'Chloroplast Stroma', detail: 'Enzymatic synthesis environment', relation: 'Location' },
+    id: 'study',
+    tabLabel: 'Study & Review',
+    spokenInput:
+      '"Photosynthesis uses light-dependent reactions in thylakoids and the Calvin cycle inside the chloroplast stroma."',
+    title: 'Turn dense paragraphs into clear takeaways',
+    summary:
+      'Paste study notes or outlines into the Teaching Assistant to organize key points quickly, then save your sessions to Lecture History for exam review.',
+    takeaways: [
+      'Paste outlines into the Assistant for instant synthesis',
+      'Save and restore past study sessions with one click',
+      'Download crisp PNG or scalable SVG graphics for slides',
     ],
   },
 ];
@@ -80,37 +82,37 @@ const WORKFLOW_DETAILS = [
     icon: <Volume2 className="w-4 h-4 text-cyan-400" />,
     headline: 'Speak at your own pace without fighting menus',
     description:
-      'Built-in pause detection listens cleanly as you explain ideas aloud, breaking sentences along natural pauses and linking concepts in real time. Need to answer an off-topic question? Hit Pause anytime so your transcript saves without altering your diagram.',
+      'Built-in pause detection listens cleanly as you explain ideas aloud, breaking sentences along natural pauses and connecting concepts in real time. Need to answer an off-topic question? Hit Pause anytime so your transcript saves without altering your workspace.',
     highlights: [
       'Configurable pause sensitivity (350ms to 1200ms)',
       'Multi-language speech recognition support',
-      'Live transcript buffer alongside your canvas',
+      'Live transcript buffer alongside your workspace',
     ],
   },
   {
     id: 'canvas',
-    label: 'Interactive Visual Canvas',
+    label: 'Interactive Workspace',
     icon: <PenLine className="w-4 h-4 text-indigo-400" />,
-    headline: 'Arrange, edit, and style every chart effortlessly',
+    headline: 'Arrange, edit, and style every element effortlessly',
     description:
-      'Never feel locked into rigid auto-layouts. Drag any system-generated concept node into your preferred position, edit labels inline, add manual child branches, customize dot or grid textures, and zoom smoothly with manual percentage input.',
+      'Never feel locked into rigid layouts. Drag any concept into your preferred position, edit labels inline, add manual child items, customize dot or grid textures, and zoom smoothly with manual percentage input.',
     highlights: [
-      'Freeform drag repositioning with auto-updating edge lines',
+      'Freeform drag repositioning with live auto-updating links',
       'Dotted matrix, blueprint grid, or clean solid boards',
-      'Manual node creation & phrase-to-diagram generation',
+      'Direct manual creation & phrase-to-idea synthesis',
     ],
   },
   {
     id: 'assistant',
     label: 'AI Teaching Assistant',
     icon: <Sparkles className="w-4 h-4 text-emerald-400" />,
-    headline: 'Turn lesson outlines or paragraphs into maps in seconds',
+    headline: 'Turn lesson outlines or paragraphs into clarity in seconds',
     description:
-      'Preparing slides or reviewing notes? Open the Teaching Assistant to paste lecture outlines, explore proven phrasing formulas, or generate full multi-branch diagrams directly onto your canvas.',
+      'Preparing slides or reviewing notes? Open the Teaching Assistant to paste lecture outlines, explore proven phrasing formulas, or synthesize structured knowledge directly onto your board.',
     highlights: [
-      'One-click paragraph-to-diagram synthesis',
-      'Built-in relational phrasing formulas for crisp charts',
-      'Context-aware tips tailored to your active board',
+      'One-click paragraph-to-concept synthesis',
+      'Built-in relational phrasing formulas for clarity',
+      'Context-aware tips tailored to your active session',
     ],
   },
   {
@@ -119,7 +121,7 @@ const WORKFLOW_DETAILS = [
     icon: <Sliders className="w-4 h-4 text-sky-400" />,
     headline: 'Save sessions and share crisp visuals anywhere',
     description:
-      'Every session can be saved to your personal Lecture History and restored later with its exact layout and board styling intact. Export crisp high-resolution PNG images, scalable SVGs for slides, or structured Markdown lecture notes.',
+      'Every session can be saved to your personal Lecture History and restored later with its exact styling intact. Export crisp high-resolution PNG images, scalable SVGs for slides, or structured Markdown lecture notes.',
     highlights: [
       'One-click restore from personal Lecture History',
       'Vector SVG, high-res PNG, JSON & Markdown export',
@@ -134,11 +136,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   isSignedIn = false,
   onContinueWorkspace,
 }) => {
-  const [selectedExampleId, setSelectedExampleId] = useState<string>(INTERACTIVE_EXAMPLES[0].id);
+  const [selectedUseCaseId, setSelectedUseCaseId] = useState<string>(USE_CASES[0].id);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string>(WORKFLOW_DETAILS[0].id);
 
-  const activeExample =
-    INTERACTIVE_EXAMPLES.find((ex) => ex.id === selectedExampleId) || INTERACTIVE_EXAMPLES[0];
+  const activeUseCase =
+    USE_CASES.find((uc) => uc.id === selectedUseCaseId) || USE_CASES[0];
   const activeWorkflow =
     WORKFLOW_DETAILS.find((w) => w.id === selectedWorkflowId) || WORKFLOW_DETAILS[0];
 
@@ -148,8 +150,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <div className="fixed inset-x-0 bottom-0 h-[52vh] pointer-events-none overflow-hidden opacity-55">
         <div className="w-[140%] -ml-[20%] h-full landing-3d-floor" />
       </div>
-      <div className="fixed -top-40 right-10 w-[440px] h-[440px] rounded-full bg-cyan-500/10 blur-[110px] pointer-events-none" />
-      <div className="fixed top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-indigo-600/12 blur-[110px] pointer-events-none" />
+      <div className="fixed -top-40 right-10 w-[440px] h-[440px] rounded-full bg-cyan-500/12 blur-[110px] pointer-events-none" />
+      <div className="fixed top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-indigo-600/14 blur-[110px] pointer-events-none" />
 
       {/* Top Navigation Bar — ONLY place with Login & Get Started */}
       <header className="sticky top-0 z-30 h-22 px-4 sm:px-8 lg:px-12 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 flex items-center justify-between gap-4 shrink-0">
@@ -190,19 +192,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-16 space-y-20">
-        {/* 1. HERO SECTION WITH 3D IDEA CONSTELLATION & EXPLORE CTA */}
+        {/* 1. HERO SECTION WITH 3D NEURAL SPHERE & EXPLORE CTA */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white leading-[1.1]">
               Turn spoken thoughts into{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300 drop-shadow-[0_0_24px_rgba(56,189,248,0.28)]">
-                structured visual maps
+                connected ideas
               </span>
               .
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              MindLinks.ai listens as you teach, study, or brainstorm — organizing complex concepts into clean, draggable mindmaps, step-by-step flowcharts, and comparison boards in real time.
+              MindLinks.ai listens naturally as you teach, study, or brainstorm — organizing complex thoughts into clean, structured knowledge effortlessly in real time.
             </p>
 
             {/* Primary CTA under MindLinks.ai info: redirects directly to Login Page */}
@@ -219,90 +221,69 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Right: 3D Voice-to-Link Idea Constellation */}
+          {/* Right: 3D Orbital Neural Sphere & Acoustic Core (Zero charts, zero boxes) */}
           <div className="lg:col-span-6">
-            <IdeaConstellation3D />
+            <NeuralSphere3D />
           </div>
         </section>
 
-        {/* 2. INTERACTIVE LIVE IDEA-LINKING EXPLORER */}
+        {/* 2. INTERACTIVE USE-CASE SPOTLIGHT (Text & Takeaways, No charts) */}
         <section className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1.5">
               <h2 className="text-2xl sm:text-3xl font-black text-white">
-                See How MindLinks.ai Connects Ideas
+                Built for Real Conversations &amp; Thinking
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 max-w-xl">
-                Choose a topic below to preview how natural speech transforms into organized visual structures automatically.
+                Switch between everyday scenarios to see how MindLinks.ai adapts to your workflow.
               </p>
             </div>
 
-            {/* Topic Switcher Tabs */}
             <div className="flex flex-wrap gap-2">
-              {INTERACTIVE_EXAMPLES.map((ex) => {
-                const isActive = ex.id === activeExample.id;
+              {USE_CASES.map((uc) => {
+                const isActive = uc.id === activeUseCase.id;
                 return (
                   <button
-                    key={ex.id}
+                    key={uc.id}
                     type="button"
-                    onClick={() => setSelectedExampleId(ex.id)}
+                    onClick={() => setSelectedUseCaseId(uc.id)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition border ${
                       isActive
                         ? 'bg-indigo-600/25 border-cyan-400/70 text-white shadow-[0_0_18px_-4px_rgba(56,189,248,0.4)]'
                         : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
                     }`}
                   >
-                    {ex.tabLabel}
+                    {uc.tabLabel}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Interactive Live Preview Stage */}
-          <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xl shadow-black/40">
+          <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xl shadow-black/40">
             <div className="lg:col-span-5 space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 shadow-[0_0_14px_-4px_rgba(6,182,212,0.3)]">
                 <Mic className="w-3.5 h-3.5" />
-                <span>Natural Input</span>
+                <span>Spoken Moment</span>
               </div>
               <blockquote className="text-sm sm:text-base text-slate-100 leading-relaxed font-medium border-l-2 border-cyan-400 pl-4">
-                &ldquo;{activeExample.spokenSentence}&rdquo;
+                {activeUseCase.spokenInput}
               </blockquote>
-              <div className="flex items-center gap-2 text-xs text-slate-400 pt-1">
-                <Layers className="w-4 h-4 text-indigo-400" />
-                <span>Detected Layout:</span>
-                <span className="text-white font-semibold">{activeExample.layoutBadge}</span>
-              </div>
             </div>
 
             <div
-              key={activeExample.id}
-              className="lg:col-span-7 rounded-2xl bg-slate-950/90 border border-slate-800/90 p-5 space-y-4 animate-fadeIn"
+              key={activeUseCase.id}
+              className="lg:col-span-7 space-y-4 animate-fadeIn lg:border-l lg:border-slate-800 lg:pl-7"
             >
-              <div className="flex items-center justify-between">
-                <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600/20 border border-indigo-400/50 text-white text-xs font-bold flex items-center gap-2 shadow-[0_0_16px_-4px_rgba(99,102,241,0.35)]">
-                  <GitBranch className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>{activeExample.rootTitle}</span>
-                </span>
-                <span className="text-[11px] font-mono text-slate-500">
-                  {activeExample.branches.length} linked concepts
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {activeExample.branches.map((b) => (
-                  <div
-                    key={b.label}
-                    className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-cyan-500/40 transition space-y-1"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-white">{b.label}</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">
-                        {b.relation}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400">{b.detail}</p>
+              <h3 className="text-lg sm:text-xl font-black text-white">{activeUseCase.title}</h3>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                {activeUseCase.summary}
+              </p>
+              <div className="space-y-2 pt-1">
+                {activeUseCase.takeaways.map((item) => (
+                  <div key={item} className="flex items-center gap-2.5 text-xs text-slate-200">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{item}</span>
                   </div>
                 ))}
               </div>
@@ -381,10 +362,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* Minimal Footer (No duplicate Login/Sign Up buttons) */}
+        {/* Minimal Footer */}
         <footer className="border-t border-slate-800/80 pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <span className="font-semibold text-slate-400">MindLinks.ai • Connect Ideas</span>
-          <span>Real-time speech-to-visual concept mapping workspace</span>
+          <span>Real-time speech-to-visual knowledge workspace</span>
         </footer>
       </main>
     </div>

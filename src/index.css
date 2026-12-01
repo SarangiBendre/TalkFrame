@@ -406,6 +406,27 @@
   animation: mirrorCubeOrbit 18s linear infinite;
 }
 
+@keyframes orbitSpin {
+  0% {
+    transform: rotateZ(0deg);
+  }
+  100% {
+    transform: rotateZ(360deg);
+  }
+}
+
+.animate-orbit-slow {
+  animation: orbitSpin 14s linear infinite;
+}
+
+.animate-orbit-medium {
+  animation: orbitSpin 10s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbitSpin 18s linear infinite reverse;
+}
+
 .landing-3d-floor {
   transform: perspective(900px) rotateX(64deg);
   transform-origin: center top;
