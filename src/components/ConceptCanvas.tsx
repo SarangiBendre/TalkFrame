@@ -861,7 +861,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
             <BrandLogo size={76} withText={false} animated={true} />
           </div>
 
-          {/* Handwriting Calligraphy Reveal for MindLinks.ai */}
+          {/* Handwriting Calligraphy Reveal for MindLinks.ai (runs once, no border, no underline) */}
           <div className="relative mb-2 flex flex-col items-center">
             <svg
               viewBox="0 0 440 96"
@@ -869,13 +869,6 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
-              <defs>
-                <linearGradient id="iphone-hello-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#38bdf8" />
-                  <stop offset="50%" stopColor="#818cf8" />
-                  <stop offset="100%" stopColor="#34d399" />
-                </linearGradient>
-              </defs>
               {/* Layer 1: Left-to-right cursive pen stroke */}
               <text
                 x="50%"
@@ -884,8 +877,8 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                 fontSize="62"
                 fontWeight="700"
                 fontFamily="'Dancing Script', 'Pacifico', 'Brush Script MT', 'Segoe Script', cursive"
-                stroke="url(#iphone-hello-grad)"
-                strokeWidth="2"
+                stroke={isLight ? '#0f172a' : '#ffffff'}
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 fill="none"
@@ -893,7 +886,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
               >
                 MindLinks.ai
               </text>
-              {/* Layer 2: Smooth ink fill sweeping in behind the pen stroke */}
+              {/* Layer 2: Smooth solid ink fill sweeping in behind the pen stroke */}
               <text
                 x="50%"
                 y="64"
@@ -901,15 +894,13 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                 fontSize="62"
                 fontWeight="700"
                 fontFamily="'Dancing Script', 'Pacifico', 'Brush Script MT', 'Segoe Script', cursive"
-                stroke="url(#iphone-hello-grad)"
-                strokeWidth="1.1"
+                stroke="none"
                 fill={isLight ? '#0f172a' : '#ffffff'}
                 className="animate-handwriting-fill drop-shadow-md"
               >
                 MindLinks.ai
               </text>
             </svg>
-            <div className="w-28 h-1 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 mt-0.5 animate-handwriting-underline" />
           </div>
 
           {/* Gentle blur-to-focus typography reveal */}

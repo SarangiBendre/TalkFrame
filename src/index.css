@@ -208,27 +208,22 @@
   font-family: 'Dancing Script', 'Pacifico', 'Brush Script MT', 'Segoe Script', cursive;
 }
 
-/* Signature Calligraphy Handwriting Animation (Pen Stroke -> Ink Fill -> Underline) */
+/* Signature Calligraphy Handwriting Animation (Runs once, then stays static) */
 @keyframes handwritingStroke {
   0% {
     stroke-dashoffset: 380;
     clip-path: inset(0 100% 0 0);
     opacity: 0;
   }
-  4% {
+  8% {
     opacity: 1;
   }
-  44% {
+  72% {
     stroke-dashoffset: 0;
     clip-path: inset(0 0% 0 0);
     opacity: 1;
   }
-  88% {
-    stroke-dashoffset: 0;
-    clip-path: inset(0 0% 0 0);
-    opacity: 1;
-  }
-  96%, 100% {
+  100% {
     stroke-dashoffset: 0;
     clip-path: inset(0 0% 0 0);
     opacity: 0;
@@ -236,61 +231,28 @@
 }
 
 @keyframes handwritingInkFill {
-  0%, 14% {
+  0%, 28% {
     clip-path: inset(0 100% 0 0);
     opacity: 0;
   }
-  20% {
+  36% {
     opacity: 1;
   }
-  52% {
+  85%, 100% {
     clip-path: inset(0 0% 0 0);
     opacity: 1;
-  }
-  88% {
-    clip-path: inset(0 0% 0 0);
-    opacity: 1;
-  }
-  96%, 100% {
-    clip-path: inset(0 0% 0 0);
-    opacity: 0;
-  }
-}
-
-@keyframes handwritingUnderline {
-  0%, 42% {
-    transform: scaleX(0);
-    opacity: 0;
-  }
-  58% {
-    transform: scaleX(1);
-    opacity: 0.9;
-  }
-  88% {
-    transform: scaleX(1);
-    opacity: 0.9;
-  }
-  96%, 100% {
-    transform: scaleX(1);
-    opacity: 0;
   }
 }
 
 .animate-handwriting-stroke {
   stroke-dasharray: 380;
   stroke-dashoffset: 380;
-  animation: handwritingStroke 6.5s cubic-bezier(0.37, 0, 0.25, 1) infinite;
+  animation: handwritingStroke 2.8s cubic-bezier(0.37, 0, 0.25, 1) 1 forwards;
 }
 
 .animate-handwriting-fill {
   clip-path: inset(0 100% 0 0);
-  animation: handwritingInkFill 6.5s cubic-bezier(0.37, 0, 0.25, 1) infinite;
-}
-
-.animate-handwriting-underline {
-  transform-origin: left center;
-  transform: scaleX(0);
-  animation: handwritingUnderline 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: handwritingInkFill 2.8s cubic-bezier(0.37, 0, 0.25, 1) 1 forwards;
 }
 
 @keyframes helloFadeIn {
@@ -502,18 +464,4 @@
   stroke-dasharray: 60 390;
   stroke-dashoffset: 450;
   animation: energyPulseLower 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.4s;
-}
-
-/* 5. Gloss Sheen Sweep across Emblem Badge */
-@keyframes logoSheen {
-  0% {
-    transform: translateX(-160%) skewX(-20deg);
-  }
-  30%, 100% {
-    transform: translateX(260%) skewX(-20deg);
-  }
-}
-
-.animate-logo-sheen {
-  animation: logoSheen 3.6s ease-in-out infinite;
 }

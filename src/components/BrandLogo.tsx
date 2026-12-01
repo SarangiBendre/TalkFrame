@@ -164,13 +164,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
               filter="url(#ml-turq-glow)"
             />
           </svg>
-
-          {/* Elegant Gloss Sheen sweep passing diagonally across badge (middle screen logo only) */}
-          {animated && (
-            <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-[22%]">
-              <div className="w-[180%] h-full bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg] animate-logo-sheen" />
-            </div>
-          )}
         </div>
       </div>
 
