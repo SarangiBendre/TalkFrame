@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
-import { MirrorCube3D } from './MirrorCube3D';
+import { IdeaConstellation3D } from './IdeaConstellation3D';
 import {
   Mic,
   GitBranch,
@@ -12,6 +12,7 @@ import {
   Sparkles,
   Volume2,
   Sliders,
+  Compass,
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -143,12 +144,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="flex-1 min-h-0 w-full bg-[#060913] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
-      {/* Subtle 3D Perspective Grid Floor */}
+      {/* 3D Perspective Grid Floor & Intentional Ambient Hero Glows */}
       <div className="fixed inset-x-0 bottom-0 h-[52vh] pointer-events-none overflow-hidden opacity-55">
         <div className="w-[140%] -ml-[20%] h-full landing-3d-floor" />
       </div>
+      <div className="fixed -top-40 right-10 w-[440px] h-[440px] rounded-full bg-cyan-500/10 blur-[110px] pointer-events-none" />
+      <div className="fixed top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-indigo-600/12 blur-[110px] pointer-events-none" />
 
-      {/* Top Navigation Bar (Enlarged Brand Left, Login & Get Started Right) */}
+      {/* Top Navigation Bar — ONLY place with Login & Get Started */}
       <header className="sticky top-0 z-30 h-22 px-4 sm:px-8 lg:px-12 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 flex items-center justify-between gap-4 shrink-0">
         <BrandLogo size={56} animated={false} withText={true} />
 
@@ -157,7 +160,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={onContinueWorkspace}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-white text-slate-950 text-xs font-bold flex items-center gap-1.5 transition"
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_0_20px_-4px_rgba(6,182,212,0.45)] transition"
             >
               <span>Open Workspace</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -175,7 +178,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 type="button"
                 onClick={onGetStartedClick}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-black/40 transition"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-[0_0_22px_-4px_rgba(56,189,248,0.45)] transition"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Get Started</span>
@@ -187,12 +190,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-16 space-y-20">
-        {/* 1. HERO SECTION WITH SELF-SOLVING 3D MIRROR CUBE */}
+        {/* 1. HERO SECTION WITH 3D IDEA CONSTELLATION & EXPLORE CTA */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white leading-[1.1]">
               Turn spoken thoughts into{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300 drop-shadow-[0_0_24px_rgba(56,189,248,0.28)]">
                 structured visual maps
               </span>
               .
@@ -202,33 +205,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               MindLinks.ai listens as you teach, study, or brainstorm — organizing complex concepts into clean, draggable mindmaps, step-by-step flowcharts, and comparison boards in real time.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onGetStartedClick}
-                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-sm font-bold flex items-center gap-2 shadow-lg shadow-black/40 transition"
-              >
-                <span>Get Started</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+            {/* Primary CTA under MindLinks.ai info: redirects directly to Login Page */}
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={onLoginClick}
-                className="px-6 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm font-bold flex items-center gap-2 transition"
+                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-600 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-sm font-bold inline-flex items-center gap-2.5 shadow-[0_0_30px_-5px_rgba(56,189,248,0.55)] hover:shadow-[0_0_38px_-3px_rgba(99,102,241,0.7)] transition"
               >
-                <LogIn className="w-4 h-4 text-cyan-400" />
-                <span>Login</span>
+                <Compass className="w-4 h-4" />
+                <span>Explore MindLinks.ai</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Right: Pure Self-Solving 3D Mirror Cube (Zero text on cube faces) */}
+          {/* Right: 3D Voice-to-Link Idea Constellation */}
           <div className="lg:col-span-6">
-            <MirrorCube3D />
+            <IdeaConstellation3D />
           </div>
         </section>
 
-        {/* 2. INTERACTIVE LIVE IDEA-LINKING EXPLORER (Dynamic & hands-on, no static KPI boxes) */}
+        {/* 2. INTERACTIVE LIVE IDEA-LINKING EXPLORER */}
         <section className="space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1.5">
@@ -251,7 +248,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     onClick={() => setSelectedExampleId(ex.id)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition border ${
                       isActive
-                        ? 'bg-indigo-600/25 border-indigo-400 text-white'
+                        ? 'bg-indigo-600/25 border-cyan-400/70 text-white shadow-[0_0_18px_-4px_rgba(56,189,248,0.4)]'
                         : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
                     }`}
                   >
@@ -264,13 +261,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {/* Interactive Live Preview Stage */}
           <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xl shadow-black/40">
-            {/* Left: Spoken / Typed Input */}
             <div className="lg:col-span-5 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-[11px] font-semibold text-cyan-300">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-cyan-500/30 text-[11px] font-semibold text-cyan-300 shadow-[0_0_14px_-4px_rgba(6,182,212,0.3)]">
                 <Mic className="w-3.5 h-3.5" />
                 <span>Natural Input</span>
               </div>
-              <blockquote className="text-sm sm:text-base text-slate-100 leading-relaxed font-medium border-l-2 border-cyan-500 pl-4">
+              <blockquote className="text-sm sm:text-base text-slate-100 leading-relaxed font-medium border-l-2 border-cyan-400 pl-4">
                 &ldquo;{activeExample.spokenSentence}&rdquo;
               </blockquote>
               <div className="flex items-center gap-2 text-xs text-slate-400 pt-1">
@@ -280,13 +276,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            {/* Right: Resulting Connected Nodes */}
             <div
               key={activeExample.id}
               className="lg:col-span-7 rounded-2xl bg-slate-950/90 border border-slate-800/90 p-5 space-y-4 animate-fadeIn"
             >
               <div className="flex items-center justify-between">
-                <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600/20 border border-indigo-400/50 text-white text-xs font-bold flex items-center gap-2">
+                <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600/20 border border-indigo-400/50 text-white text-xs font-bold flex items-center gap-2 shadow-[0_0_16px_-4px_rgba(99,102,241,0.35)]">
                   <GitBranch className="w-3.5 h-3.5 text-cyan-400" />
                   <span>{activeExample.rootTitle}</span>
                 </span>
@@ -299,7 +294,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 {activeExample.branches.map((b) => (
                   <div
                     key={b.label}
-                    className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1"
+                    className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-cyan-500/40 transition space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-white">{b.label}</span>
@@ -315,7 +310,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 3. DEEP-DIVE INTERACTIVE WORKFLOW EXPLORER */}
+        {/* 3. INTERACTIVE CAPABILITY EXPLORER */}
         <section className="space-y-6 pb-8">
           <div className="space-y-1.5">
             <h2 className="text-2xl sm:text-3xl font-black text-white">
@@ -327,7 +322,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Interactive Feature Selector List */}
             <div className="lg:col-span-5 flex flex-col gap-2.5">
               {WORKFLOW_DETAILS.map((item) => {
                 const isActive = item.id === activeWorkflow.id;
@@ -338,7 +332,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     onClick={() => setSelectedWorkflowId(item.id)}
                     className={`p-4 rounded-2xl border text-left transition flex items-center justify-between gap-3 ${
                       isActive
-                        ? 'bg-slate-900 border-cyan-500/60 text-white shadow-lg shadow-black/30'
+                        ? 'bg-slate-900 border-cyan-500/60 text-white shadow-[0_0_24px_-6px_rgba(6,182,212,0.3)]'
                         : 'bg-slate-900/50 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:bg-slate-900/80'
                     }`}
                   >
@@ -358,7 +352,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               })}
             </div>
 
-            {/* Interactive Detail Panel */}
             <div
               key={activeWorkflow.id}
               className="lg:col-span-7 rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 flex flex-col justify-between space-y-6 animate-fadeIn shadow-xl shadow-black/40"
@@ -379,7 +372,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="space-y-2.5 pt-4 border-t border-slate-800/90">
                 {activeWorkflow.highlights.map((h) => (
                   <div key={h} className="flex items-center gap-2.5 text-xs text-slate-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
                     <span>{h}</span>
                   </div>
                 ))}
@@ -388,32 +381,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* Bottom CTA */}
-        <section className="rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="space-y-1 text-center sm:text-left">
-            <h2 className="text-xl font-black text-white">Ready to map your next lecture or brainstorm?</h2>
-            <p className="text-xs text-slate-400">
-              Create an account or sign in to open your live visual board.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onLoginClick}
-              className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition"
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={onGetStartedClick}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-xs font-bold text-white transition flex items-center gap-1.5"
-            >
-              <span>Get Started</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </section>
+        {/* Minimal Footer (No duplicate Login/Sign Up buttons) */}
+        <footer className="border-t border-slate-800/80 pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+          <span className="font-semibold text-slate-400">MindLinks.ai • Connect Ideas</span>
+          <span>Real-time speech-to-visual concept mapping workspace</span>
+        </footer>
       </main>
     </div>
   );
