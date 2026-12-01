@@ -161,9 +161,10 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
 interface UseCaseRow {
   id: string;
+  num: string;
   label: string;
-  accentBorder: string;
-  accentDot: string;
+  accentColor: string;
+  quoteRailClass: string;
   icon: React.ReactNode;
   spokenInput: string;
   title: string;
@@ -176,9 +177,10 @@ interface UseCaseRow {
 const USE_CASES: UseCaseRow[] = [
   {
     id: 'lectures',
+    num: '01',
     label: 'Live Lectures',
-    accentBorder: 'border-cyan-500/35 hover:border-cyan-400/60',
-    accentDot: 'text-cyan-300',
+    accentColor: 'text-cyan-400',
+    quoteRailClass: 'border-l-2 border-cyan-400/80 pl-5',
     icon: <Mic className="w-4 h-4 text-cyan-400" />,
     spokenInput:
       '"Neural networks learn by adjusting connection weights across layers whenever prediction errors flow backward."',
@@ -195,9 +197,10 @@ const USE_CASES: UseCaseRow[] = [
   },
   {
     id: 'brainstorm',
+    num: '02',
     label: 'Brainstorming',
-    accentBorder: 'border-indigo-500/35 hover:border-indigo-400/60',
-    accentDot: 'text-indigo-300',
+    accentColor: 'text-indigo-400',
+    quoteRailClass: 'border-l-2 border-indigo-400/75 pl-5',
     icon: <PenLine className="w-4 h-4 text-indigo-400" />,
     spokenInput:
       '"Keep instant voice mapping on the client, then layer clear visual branches for quick team alignment."',
@@ -214,9 +217,10 @@ const USE_CASES: UseCaseRow[] = [
   },
   {
     id: 'study',
+    num: '03',
     label: 'Study & Review',
-    accentBorder: 'border-emerald-500/35 hover:border-emerald-400/60',
-    accentDot: 'text-emerald-300',
+    accentColor: 'text-emerald-400',
+    quoteRailClass: 'border-l-2 border-emerald-400/75 pl-5 bg-gradient-to-r from-emerald-500/8 to-transparent py-2',
     icon: <Sparkles className="w-4 h-4 text-emerald-400" />,
     spokenInput:
       '"Photosynthesis captures light energy in thylakoids before driving the Calvin cycle inside the chloroplast stroma."',
@@ -233,94 +237,29 @@ const USE_CASES: UseCaseRow[] = [
   },
 ];
 
-interface FeatureRow {
-  id: string;
-  label: string;
-  shortHint: string;
-  accentGlow: string;
-  badgeColor: string;
-  icon: React.ReactNode;
-  headline: string;
-  description: string;
-  highlights: string[];
+interface FeatureSplitRowProps {
   leftVariant: RevealVariant;
   rightVariant: RevealVariant;
+  left: React.ReactNode;
+  right: React.ReactNode;
 }
 
-const FEATURE_ROWS: FeatureRow[] = [
-  {
-    id: 'voice',
-    label: 'Natural Speech Capture',
-    shortHint: 'Adaptive pause detection for uninterrupted explaining',
-    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(34,211,238,0.3)] border-cyan-500/30',
-    badgeColor: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/30',
-    icon: <Volume2 className="w-5 h-5 text-cyan-400" />,
-    headline: 'Speak naturally without interrupting your train of thought',
-    description:
-      'Adaptive pause detection listens calmly as you speak, grouping related phrases on natural pauses and weaving visual connections in real time. Need to step aside or answer a question? Pause anytime and resume right where you left off.',
-    highlights: [
-      'Tunable pause sensitivity from 350ms to 1200ms',
-      'Multi-language voice recognition built directly into the browser',
-      'Live transcript feed synchronized cleanly beside your workspace',
-    ],
-    leftVariant: 'spring-left',
-    rightVariant: 'spring-right',
-  },
-  {
-    id: 'canvas',
-    label: 'Interactive Workspace',
-    shortHint: 'Freeform layout, inline edits, and tailored grid styles',
-    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(129,140,248,0.3)] border-indigo-500/30',
-    badgeColor: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30',
-    icon: <PenLine className="w-5 h-5 text-indigo-400" />,
-    headline: 'Shape, refine, and organize every concept effortlessly',
-    description:
-      'Never feel boxed into rigid templates. Drag any node freely, edit titles inline, branch out custom child ideas, switch dot or grid textures, and zoom smoothly to inspect every link with precision.',
-    highlights: [
-      'Smooth drag repositioning with auto-updating relational curves',
-      'Switchable dotted, blueprint grid, and clean dark or light boards',
-      'Instant inline creation for voice-free manual mapping',
-    ],
-    leftVariant: 'focus-left',
-    rightVariant: 'focus-right',
-  },
-  {
-    id: 'assistant',
-    label: 'AI Teaching Assistant',
-    shortHint: 'Condense notes and outlines onto your visual board',
-    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(52,211,153,0.3)] border-emerald-500/30',
-    badgeColor: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30',
-    icon: <Sparkles className="w-5 h-5 text-emerald-400" />,
-    headline: 'Distill lesson outlines and paragraphs in seconds',
-    description:
-      'Preparing a talk or condensing reading notes? Open the built-in Teaching Assistant to turn structured paragraphs into visual concept webs and browse proven phrasing patterns for clearer explanations.',
-    highlights: [
-      'One-click paragraph synthesis directly onto your active board',
-      'Guided phrasing patterns designed for clearer explanations',
-      'Helpful workflow cues adapted to your current session state',
-    ],
-    leftVariant: 'diagonal-left',
-    rightVariant: 'diagonal-right',
-  },
-  {
-    id: 'export',
-    label: 'History & Clean Exports',
-    shortHint: 'Restore previous sessions or share presentation graphics',
-    accentGlow: 'hover:shadow-[0_0_32px_-8px_rgba(56,189,248,0.3)] border-sky-500/30',
-    badgeColor: 'text-sky-300 bg-sky-500/10 border-sky-500/30',
-    icon: <Sliders className="w-5 h-5 text-sky-400" />,
-    headline: 'Save sessions and share crisp diagrams anywhere',
-    description:
-      'Archive important sessions to your personal History and reload any board later with its exact layout preserved. Export print-ready PNGs, crisp vector SVGs for slides, or clean Markdown study outlines.',
-    highlights: [
-      'One-click session restore from your personal board history',
-      'Crisp PNG, scalable vector SVG, JSON, and Markdown exports',
-      'Full undo support with safe confirmation before clearing boards',
-    ],
-    leftVariant: 'scale-left',
-    rightVariant: 'scale-right',
-  },
-];
+/** Shared unboxed two-column editorial row with directional left/right scroll reveal. */
+const FeatureSplitRow: React.FC<FeatureSplitRowProps> = ({
+  leftVariant,
+  rightVariant,
+  left,
+  right,
+}) => (
+  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start py-10 sm:py-12 border-t border-slate-800/70 overflow-x-clip">
+    <ScrollReveal variant={leftVariant} delayMs={40} className="lg:col-span-5 text-left">
+      {left}
+    </ScrollReveal>
+    <ScrollReveal variant={rightVariant} delayMs={160} className="lg:col-span-7 text-left">
+      {right}
+    </ScrollReveal>
+  </div>
+);
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onLoginClick,
@@ -419,10 +358,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 2. SCENARIO SHOWCASE — Feature on Left (from Left), Description on Right (from Right), Varied Motion */}
-        <section className="space-y-10">
+        {/* 2. OPEN EDITORIAL SCENARIOS — Zero cards, hairline dividers, Left-in Feature & Right-in Description */}
+        <section className="space-y-6">
           <ScrollReveal variant="rise" delayMs={40}>
-            <div className="space-y-2 text-left">
+            <div className="space-y-2 text-left pb-2">
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
                 Built for Real Conversations &amp; Thinking
               </h2>
@@ -432,52 +371,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </ScrollReveal>
 
-          <div className="space-y-6">
+          <div className="border-b border-slate-800/70">
             {USE_CASES.map((uc) => (
-              <div
+              <FeatureSplitRow
                 key={uc.id}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch overflow-x-clip"
-              >
-                {/* Left Column: Scenario Feature / Spoken Moment (Slides in from Left) */}
-                <ScrollReveal variant={uc.leftVariant} delayMs={40} className="lg:col-span-5 flex">
-                  <div
-                    className={`w-full rounded-3xl bg-slate-900/85 backdrop-blur-md border ${uc.accentBorder} p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-lg shadow-black/35 transition-colors duration-300 text-left`}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2.5 text-sm sm:text-base font-black text-white">
-                        <span className="w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
-                          {uc.icon}
-                        </span>
-                        <span>{uc.label}</span>
+                leftVariant={uc.leftVariant}
+                rightVariant={uc.rightVariant}
+                left={
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3">
+                      <span className={`text-xs font-mono font-bold tracking-widest ${uc.accentColor}`}>
+                        {uc.num}
                       </span>
-                      <span className={`text-[11px] font-semibold ${uc.accentDot}`}>
-                        Spoken Moment
+                      <span className="h-px w-6 bg-slate-700" />
+                      <span className="inline-flex items-center gap-2 text-base sm:text-lg font-black text-white">
+                        {uc.icon}
+                        <span>{uc.label}</span>
                       </span>
                     </div>
 
-                    <blockquote className="text-sm text-slate-200 leading-relaxed font-medium border-l-2 border-cyan-400/75 pl-4">
+                    <blockquote
+                      className={`text-sm sm:text-[15px] text-slate-200/95 leading-relaxed italic ${uc.quoteRailClass}`}
+                    >
                       {uc.spokenInput}
                     </blockquote>
                   </div>
-                </ScrollReveal>
-
-                {/* Right Column: Scenario Description & Takeaways (Slides in from Right) */}
-                <ScrollReveal variant={uc.rightVariant} delayMs={150} className="lg:col-span-7 flex">
-                  <div className="w-full rounded-3xl bg-slate-900/75 backdrop-blur-md border border-slate-800/90 hover:border-slate-700/90 p-6 sm:p-8 flex flex-col justify-between space-y-4 shadow-lg shadow-black/35 transition-colors duration-300 text-left">
-                    <div className="space-y-2.5">
-                      <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                        {uc.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        {uc.summary}
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 pt-2 border-t border-slate-800/80">
+                }
+                right={
+                  <div className="space-y-4">
+                    <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                      {uc.title}
+                    </h3>
+                    <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+                      {uc.summary}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                       {uc.takeaways.map((item) => (
                         <div
                           key={item}
-                          className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-200"
+                          className="flex items-start gap-2 text-xs text-slate-300 leading-relaxed"
                         >
                           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                           <span>{item}</span>
@@ -485,16 +417,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       ))}
                     </div>
                   </div>
-                </ScrollReveal>
-              </div>
+                }
+              />
             ))}
           </div>
         </section>
 
-        {/* 3. CORE PLATFORM FEATURES — Feature on Left (from Left), Description on Right (from Right), Distinct Animations */}
-        <section className="space-y-10 pb-8">
+        {/* 3. CORE PLATFORM FEATURES — 4 Distinct Unboxed Visual Styles on Open Canvas */}
+        <section className="space-y-6 pb-8">
           <ScrollReveal variant="rise" delayMs={40}>
-            <div className="space-y-2 text-left">
+            <div className="space-y-2 text-left pb-2">
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
                 Everything You Need on One Focused Board
               </h2>
@@ -504,74 +436,200 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </ScrollReveal>
 
-          <div className="space-y-6">
-            {FEATURE_ROWS.map((feature) => (
-              <div
-                key={feature.id}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-stretch overflow-x-clip"
-              >
-                {/* Left Column: Feature Highlight Card (Enters from Left with row-specific animation) */}
-                <ScrollReveal
-                  variant={feature.leftVariant}
-                  delayMs={40}
-                  className="lg:col-span-5 flex"
-                >
-                  <div
-                    className={`w-full rounded-3xl bg-slate-900/90 backdrop-blur-md border p-6 sm:p-8 flex flex-col justify-between space-y-5 shadow-lg shadow-black/40 transition-all duration-300 text-left ${feature.accentGlow}`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span className="w-12 h-12 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
-                        {feature.icon}
-                      </span>
-                      <div className="space-y-1">
-                        <span
-                          className={`inline-flex px-2.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wide uppercase ${feature.badgeColor}`}
-                        >
-                          Core Capability
+          <div className="border-b border-slate-800/70">
+            {/* STYLE 1 — Natural Speech Capture: Acoustic Spectrum Bars + Inline Pill Specs */}
+            <FeatureSplitRow
+              leftVariant="spring-left"
+              rightVariant="spring-right"
+              left={
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <Volume2 className="w-5 h-5 text-cyan-400" />
+                    <span className="text-xs font-mono uppercase tracking-[0.2em] text-cyan-400">
+                      Live Audio Engine
+                    </span>
+                  </div>
+                  <h3 className="text-2xl sm:text-[1.7rem] font-black text-white tracking-tight leading-tight">
+                    Natural Speech Capture
+                  </h3>
+                  {/* Live animated 2D equalizer strip over canvas (no box) */}
+                  <div className="flex items-end gap-1.5 h-8 pt-1" aria-hidden="true">
+                    <span className="w-1.5 h-3 rounded-full bg-cyan-400/80 animate-neural-dot-1" />
+                    <span className="w-1.5 h-6 rounded-full bg-cyan-300/90 animate-neural-dot-2" />
+                    <span className="w-1.5 h-4 rounded-full bg-sky-400/80 animate-neural-dot-3" />
+                    <span className="w-1.5 h-7 rounded-full bg-cyan-400 animate-neural-dot-1" />
+                    <span className="w-1.5 h-5 rounded-full bg-indigo-400/90 animate-neural-dot-2" />
+                    <span className="w-1.5 h-6 rounded-full bg-emerald-400/80 animate-neural-dot-3" />
+                    <span className="w-1.5 h-3.5 rounded-full bg-cyan-300/75 animate-neural-dot-1" />
+                  </div>
+                </div>
+              }
+              right={
+                <div className="space-y-5">
+                  <h4 className="text-xl sm:text-2xl font-black text-white leading-snug tracking-tight">
+                    Speak naturally without interrupting your train of thought
+                  </h4>
+                  <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    Adaptive pause detection listens calmly as you speak, grouping related phrases on natural pauses and weaving visual connections in real time. Need to step aside or answer a question? Pause anytime and resume right where you left off.
+                  </p>
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <span className="px-3.5 py-1.5 rounded-full border border-cyan-500/35 text-xs font-medium text-cyan-200">
+                      350ms–1200ms pause sensitivity
+                    </span>
+                    <span className="px-3.5 py-1.5 rounded-full border border-cyan-500/35 text-xs font-medium text-cyan-200">
+                      Multi-language browser recognition
+                    </span>
+                    <span className="px-3.5 py-1.5 rounded-full border border-cyan-500/35 text-xs font-medium text-cyan-200">
+                      Synced live transcript feed
+                    </span>
+                  </div>
+                </div>
+              }
+            />
+
+            {/* STYLE 2 — Interactive Workspace: Minimal Linked-Dot Motif + Vertical Indigo Rail */}
+            <FeatureSplitRow
+              leftVariant="focus-left"
+              rightVariant="focus-right"
+              left={
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <PenLine className="w-5 h-5 text-indigo-400" />
+                    <span className="text-xs font-mono uppercase tracking-[0.2em] text-indigo-400">
+                      Freeform Canvas
+                    </span>
+                  </div>
+                  <h3 className="text-2xl sm:text-[1.7rem] font-black text-white tracking-tight leading-tight">
+                    Interactive Workspace
+                  </h3>
+                  {/* Minimal unboxed 2D linked nodes accent */}
+                  <div className="flex items-center gap-0 pt-2 max-w-[200px]" aria-hidden="true">
+                    <span className="w-2.5 h-2.5 rounded-full bg-indigo-400 shadow-[0_0_10px_rgba(129,140,248,0.85)]" />
+                    <span className="h-px flex-1 bg-gradient-to-r from-indigo-400/70 to-cyan-400/70" />
+                    <span className="w-3 h-3 rounded-full border-2 border-cyan-400 bg-[#060913] shadow-[0_0_10px_rgba(34,211,238,0.7)]" />
+                    <span className="h-px flex-1 bg-gradient-to-r from-cyan-400/70 to-emerald-400/70" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
+                  </div>
+                </div>
+              }
+              right={
+                <div className="border-l-2 border-indigo-400/55 pl-6 sm:pl-8 space-y-5">
+                  <h4 className="text-xl sm:text-2xl font-black text-white leading-snug tracking-tight">
+                    Shape, refine, and organize every concept effortlessly
+                  </h4>
+                  <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    Never feel boxed into rigid templates. Drag any node freely, edit titles inline, branch out custom child ideas, switch dot or grid textures, and zoom smoothly to inspect every link with precision.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1 border-t border-slate-800/70">
+                    <div>
+                      <span className="block text-xs font-bold text-indigo-300">Auto-Curves</span>
+                      <span className="text-xs text-slate-400">Smooth drag updates</span>
+                    </div>
+                    <div>
+                      <span className="block text-xs font-bold text-indigo-300">Board Themes</span>
+                      <span className="text-xs text-slate-400">Dots, grid, dark or light</span>
+                    </div>
+                    <div>
+                      <span className="block text-xs font-bold text-indigo-300">Manual Edits</span>
+                      <span className="text-xs text-slate-400">Inline titles &amp; branching</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            />
+
+            {/* STYLE 3 — AI Teaching Assistant: Flow Formula Cue + Numbered Editorial List */}
+            <FeatureSplitRow
+              leftVariant="diagonal-left"
+              rightVariant="diagonal-right"
+              left={
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <Sparkles className="w-5 h-5 text-emerald-400" />
+                    <span className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-400">
+                      Instant Synthesis
+                    </span>
+                  </div>
+                  <h3 className="text-2xl sm:text-[1.7rem] font-black text-white tracking-tight leading-tight">
+                    AI Teaching Assistant
+                  </h3>
+                  <p className="text-xs font-mono text-emerald-300/85 tracking-wide pt-1">
+                    Lesson Outline &nbsp;/&nbsp; Structured Concepts
+                  </p>
+                </div>
+              }
+              right={
+                <div className="space-y-5">
+                  <h4 className="text-xl sm:text-2xl font-black text-white leading-snug tracking-tight">
+                    Distill lesson outlines and paragraphs in seconds
+                  </h4>
+                  <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    Preparing a talk or condensing reading notes? Open the built-in Teaching Assistant to turn structured paragraphs into visual concept webs and browse proven phrasing patterns for clearer explanations.
+                  </p>
+                  <div className="space-y-3 pt-1">
+                    {[
+                      'One-click paragraph synthesis directly onto your active board',
+                      'Guided relational phrasing patterns for clearer explanations',
+                      'Context-aware workflow cues adapted to your session',
+                    ].map((step, i) => (
+                      <div
+                        key={step}
+                        className="flex items-baseline gap-4 pb-2.5 border-b border-slate-800/60 last:border-b-0 last:pb-0 text-xs sm:text-[13px] text-slate-200"
+                      >
+                        <span className="font-mono font-bold text-emerald-400 shrink-0">
+                          0{i + 1}
                         </span>
-                        <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                          {feature.label}
-                        </h3>
+                        <span>{step}</span>
                       </div>
-                    </div>
-
-                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                      {feature.shortHint}
-                    </p>
+                    ))}
                   </div>
-                </ScrollReveal>
+                </div>
+              }
+            />
 
-                {/* Right Column: Detailed Feature Description & Key Points (Enters from Right with paired distinct animation) */}
-                <ScrollReveal
-                  variant={feature.rightVariant}
-                  delayMs={170}
-                  className="lg:col-span-7 flex"
-                >
-                  <div className="w-full rounded-3xl bg-slate-900/80 backdrop-blur-md border border-slate-800/90 hover:border-slate-700/90 p-6 sm:p-8 flex flex-col justify-between space-y-5 shadow-lg shadow-black/35 transition-colors duration-300 text-left">
-                    <div className="space-y-3">
-                      <h4 className="text-lg sm:text-xl font-black text-white leading-snug tracking-tight">
-                        {feature.headline}
-                      </h4>
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        {feature.description}
-                      </p>
-                    </div>
-
-                    <div className="space-y-2.5 pt-4 border-t border-slate-800/90">
-                      {feature.highlights.map((h) => (
-                        <div
-                          key={h}
-                          className="flex items-start gap-2.5 text-xs sm:text-[13px] text-slate-200"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 mt-1.5 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-                          <span>{h}</span>
-                        </div>
-                      ))}
-                    </div>
+            {/* STYLE 4 — History & Clean Exports: Format Tokens + Vertical Timeline Rail */}
+            <FeatureSplitRow
+              leftVariant="scale-left"
+              rightVariant="scale-right"
+              left={
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <Sliders className="w-5 h-5 text-sky-400" />
+                    <span className="text-xs font-mono uppercase tracking-[0.2em] text-sky-400">
+                      Archive &amp; Share
+                    </span>
                   </div>
-                </ScrollReveal>
-              </div>
-            ))}
+                  <h3 className="text-2xl sm:text-[1.7rem] font-black text-white tracking-tight leading-tight">
+                    History &amp; Clean Exports
+                  </h3>
+                  {/* Floating open file-format tokens */}
+                  <div className="flex flex-wrap gap-3 pt-1 text-xs font-mono text-sky-300/90">
+                    <span className="border-b border-sky-400/50 pb-0.5">.PNG</span>
+                    <span className="text-slate-600">/</span>
+                    <span className="border-b border-sky-400/50 pb-0.5">.SVG</span>
+                    <span className="text-slate-600">/</span>
+                    <span className="border-b border-sky-400/50 pb-0.5">.MD</span>
+                    <span className="text-slate-600">/</span>
+                    <span className="border-b border-sky-400/50 pb-0.5">.JSON</span>
+                  </div>
+                </div>
+              }
+              right={
+                <div className="space-y-5">
+                  <h4 className="text-xl sm:text-2xl font-black text-white leading-snug tracking-tight">
+                    Save sessions and share crisp diagrams anywhere
+                  </h4>
+                  <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    Archive important sessions to your personal History and reload any board later with its exact layout preserved. Export print-ready PNGs, crisp vector SVGs for slides, or clean Markdown study outlines.
+                  </p>
+                  <div className="border-l border-sky-500/40 pl-5 space-y-2.5 text-xs sm:text-[13px] text-slate-200">
+                    <div>One-click session restore from your personal board history</div>
+                    <div>Crisp high-resolution PNG and scalable vector SVG graphics</div>
+                    <div>Full undo support with safe confirmation before clearing</div>
+                  </div>
+                </div>
+              }
+            />
           </div>
         </section>
 
