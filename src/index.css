@@ -517,3 +517,46 @@
   stroke-dashoffset: 450;
   animation: energyPulseLower 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.4s;
 }
+
+/* ==========================================================================
+   Landing Page Entrance & Sequential Scroll Animations
+   ========================================================================== */
+@keyframes landingRiseIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-landing-rise {
+  opacity: 0;
+  animation: landingRiseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes detailSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-detail-in {
+  animation: detailSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-landing-rise,
+  .animate-detail-in {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
