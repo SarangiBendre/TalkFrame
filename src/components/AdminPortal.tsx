@@ -39,6 +39,7 @@ interface AdminPortalProps {
   onChangeEngineMode: (mode: 'local' | 'gemini') => void;
   onChangeLayoutMode: (mode: LayoutMode) => void;
   onChangeGridStyle: (style: 'dots' | 'grid' | 'none') => void;
+  onOpenLanding?: () => void;
   onOpenStudio: () => void;
   onRestoreSessionToStudio: (session: LectureHistoryItem) => void;
   onSignOut: () => void;
@@ -54,6 +55,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   onChangeEngineMode,
   onChangeLayoutMode,
   onChangeGridStyle,
+  onOpenLanding,
   onOpenStudio,
   onRestoreSessionToStudio,
   onSignOut,
@@ -83,6 +85,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   // System Logs state
   const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | 'INFO' | 'WARN' | 'ERROR' | 'DEBUG'>('ALL');
+  const [logContextFilter, setLogContextFilter] = useState<string>('ALL');
   const [logSearch, setLogSearch] = useState<string>('');
 
   const refreshAll = () => {
@@ -116,17 +119,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     );
   });
 
+  const uniqueLogContexts = Array.from(new Set(logs.map((entry) => entry.context))).sort();
+
   const filteredLogs = logs
     .slice()
     .reverse()
     .filter((entry) => {
       const matchesLevel = logLevelFilter === 'ALL' || entry.level === logLevelFilter;
+      const matchesContext = logContextFilter === 'ALL' || entry.context === logContextFilter;
       const q = logSearch.trim().toLowerCase();
       const matchesQuery =
         !q ||
         entry.message.toLowerCase().includes(q) ||
-        entry.context.toLowerCase().includes(q);
-      return matchesLevel && matchesQuery;
+        entry.context.toLowerCase().includes(q) ||
+        (entry.data ? JSON.stringify(entry.data).toLowerCase().includes(q) : false);
+      return matchesLevel && matchesContext && matchesQuery;
     });
 
   const handleCreateUser = (e: React.FormEvent) => {
@@ -216,7 +223,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     { id: 'users', label: 'Users & Roles', icon: <Users className="w-4 h-4" />, badge: users.length },
     { id: 'lectures', label: 'Lecture Archive', icon: <BookOpen className="w-4 h-4" />, badge: lectures.length },
     { id: 'ai-policy', label: 'AI & Policies', icon: <Cpu className="w-4 h-4" /> },
-    { id: 'logs', label: 'System Logs', icon: <Terminal className="w-4 h-4" />, badge: logs.length },
+    { id: 'logs', label: 'All System Logs', icon: <Terminal className="w-4 h-4" />, badge: logs.length },
   ];
 
   return (
@@ -224,7 +231,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       {/* Top Admin Bar */}
       <header className="h-16 px-4 sm:px-6 bg-slate-950/95 border-b border-slate-800/80 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <BrandLogo size={36} animated={false} withText={true} />
+          {onOpenLanding ? (
+            <button
+              type="button"
+              onClick={onOpenLanding}
+              title="Back to MindLinks.ai Landing Page"
+              className="text-left hover:opacity-90 transition"
+            >
+              <BrandLogo size={36} animated={false} withText={true} />
+            </button>
+          ) : (
+            <BrandLogo size={36} animated={false} withText={true} />
+          )}
           <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-500/40 text-purple-300 text-[11px] font-black uppercase tracking-wider">
             <Shield className="w-3.5 h-3.5" />
             Admin Portal
@@ -815,14 +833,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </div>
           )}
 
-          {/* TAB 5: SYSTEM LOGS */}
+          {/* TAB 5: ALL SYSTEM LOGS */}
           {activeTab === 'logs' && (
             <div className="max-w-5xl space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-xl font-black text-white">System Diagnostics & Telemetry</h1>
+                  <h1 className="text-xl font-black text-white">All Platform System &amp; Audit Logs</h1>
                   <p className="text-xs text-slate-400">
-                    Inspect runtime events, errors, and authentication audits from LoggerService.
+                    Persistent ring-buffer ({logs.length} stored events) auditing authentication, RBAC changes, user canvas actions, sessions, and errors.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -862,10 +880,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     type="text"
                     value={logSearch}
                     onChange={(e) => setLogSearch(e.target.value)}
-                    placeholder="Filter logs by context or message..."
+                    placeholder="Filter logs by context, message, or metadata..."
                     className="w-full text-xs py-2 px-3 pl-9 rounded-xl bg-slate-900 border border-slate-800 text-white outline-none focus:border-cyan-500"
                   />
                 </div>
+                <select
+                  value={logContextFilter}
+                  onChange={(e) => setLogContextFilter(e.target.value)}
+                  className="text-xs py-2 px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 outline-none focus:border-cyan-500"
+                >
+                  <option value="ALL">All Contexts ({logs.length})</option>
+                  {uniqueLogContexts.map((ctx) => (
+                    <option key={ctx} value={ctx}>
+                      {ctx}
+                    </option>
+                  ))}
+                </select>
                 <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px]">
                   {(['ALL', 'INFO', 'WARN', 'ERROR', 'DEBUG'] as const).map((lvl) => (
                     <button
@@ -882,30 +912,37 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-slate-950 border border-slate-800 divide-y divide-slate-800/70 max-h-[460px] overflow-y-auto font-mono text-xs">
+              <div className="rounded-2xl bg-slate-950 border border-slate-800 divide-y divide-slate-800/70 max-h-[500px] overflow-y-auto font-mono text-xs">
                 {filteredLogs.length === 0 ? (
-                  <div className="p-6 text-center text-slate-500">No log entries recorded yet.</div>
+                  <div className="p-6 text-center text-slate-500">No log entries match your filters.</div>
                 ) : (
                   filteredLogs.map((entry, idx) => (
-                    <div key={`${entry.timestamp}-${idx}`} className="p-3 flex flex-col sm:flex-row sm:items-center gap-2">
-                      <span className="text-[10px] text-slate-500 shrink-0">
-                        {new Date(entry.timestamp).toLocaleTimeString()}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold w-fit shrink-0 ${
-                          entry.level === 'ERROR'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : entry.level === 'WARN'
-                              ? 'bg-amber-500/20 text-amber-300'
-                              : entry.level === 'DEBUG'
-                                ? 'bg-slate-800 text-slate-400'
-                                : 'bg-cyan-500/20 text-cyan-300'
-                        }`}
-                      >
-                        {entry.level}
-                      </span>
-                      <span className="text-indigo-300 font-semibold shrink-0">[{entry.context}]</span>
-                      <span className="text-slate-200 break-words">{entry.message}</span>
+                    <div key={`${entry.timestamp}-${idx}`} className="p-3 space-y-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <span className="text-[10px] text-slate-500 shrink-0">
+                          {new Date(entry.timestamp).toLocaleString()}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold w-fit shrink-0 ${
+                            entry.level === 'ERROR'
+                              ? 'bg-rose-500/20 text-rose-300'
+                              : entry.level === 'WARN'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : entry.level === 'DEBUG'
+                                  ? 'bg-slate-800 text-slate-400'
+                                  : 'bg-cyan-500/20 text-cyan-300'
+                          }`}
+                        >
+                          {entry.level}
+                        </span>
+                        <span className="text-indigo-300 font-semibold shrink-0">[{entry.context}]</span>
+                        <span className="text-slate-200 break-words">{entry.message}</span>
+                      </div>
+                      {entry.data !== undefined && (
+                        <div className="text-[11px] text-slate-400 pl-0 sm:pl-4 break-all">
+                          {typeof entry.data === 'string' ? entry.data : JSON.stringify(entry.data)}
+                        </div>
+                      )}
                     </div>
                   ))
                 )}

@@ -8,13 +8,17 @@ export interface LogEntry {
   data?: unknown;
 }
 
+const LOGS_STORAGE_KEY = 'mindlinks_platform_logs';
+
 export class LoggerService {
   private static instance: LoggerService;
   private logs: LogEntry[] = [];
-  private readonly maxLogs: number = 150;
+  private readonly maxLogs: number = 300;
   private isProduction: boolean = typeof import.meta !== 'undefined' && Boolean(import.meta.env?.PROD);
 
-  private constructor() {}
+  private constructor() {
+    this.logs = this.loadPersistedLogs();
+  }
 
   public static getInstance(): LoggerService {
     if (!LoggerService.instance) {
@@ -36,6 +40,7 @@ export class LoggerService {
     if (this.logs.length > this.maxLogs) {
       this.logs.shift();
     }
+    this.persistLogs();
 
     if (!this.isProduction || level === 'ERROR' || level === 'WARN') {
       const formatted = `[${entry.timestamp}] [${level}] [${context}]: ${message}`;
@@ -75,6 +80,13 @@ export class LoggerService {
 
   public clearLogs(): void {
     this.logs = [];
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        localStorage.removeItem(LOGS_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    }
   }
 
   public exportDiagnostics(): string {
@@ -93,6 +105,33 @@ export class LoggerService {
 
   public exportLogs(): string {
     return this.exportDiagnostics();
+  }
+
+  private loadPersistedLogs(): LogEntry[] {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const raw = localStorage.getItem(LOGS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.slice(-this.maxLogs);
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return [];
+  }
+
+  private persistLogs(): void {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(this.logs));
+      } catch {
+        // ignore quota errors
+      }
+    }
   }
 
   private sanitizeData(data: unknown): unknown {

@@ -32,6 +32,7 @@ import {
   Shield,
   LogOut,
   LayoutDashboard,
+  Home,
 } from 'lucide-react';
 
 interface PresenterHeaderProps {
@@ -67,6 +68,7 @@ interface PresenterHeaderProps {
   onOpenAuth: () => void;
   onOpenHistory: () => void;
   onOpenAdminPortal?: () => void;
+  onOpenLanding?: () => void;
   onSignOut?: () => void;
 }
 
@@ -103,6 +105,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   onOpenAuth,
   onOpenHistory,
   onOpenAdminPortal,
+  onOpenLanding,
   onSignOut,
 }) => {
   const [exportOpen, setExportOpen] = useState<boolean>(false);
@@ -442,12 +445,22 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
                 </button>
               )}
 
+              {onOpenLanding && (
+                <button
+                  onClick={onOpenLanding}
+                  className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white mt-0.5"
+                >
+                  <Home className="w-4 h-4 text-indigo-400" />
+                  <span>Platform Home Page</span>
+                </button>
+              )}
+
               <button
                 onClick={onOpenAuth}
                 className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white mt-0.5"
               >
                 <User className="w-4 h-4 text-cyan-400" />
-                <span>Switch Account / Login Page</span>
+                <span>Switch Account / Login</span>
               </button>
 
               {onSignOut && (

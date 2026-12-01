@@ -18,6 +18,7 @@ import { persistenceService } from './services/persistenceService';
 import { toastService } from './services/toastService';
 import { authService } from './services/authService';
 import { historyService } from './services/historyService';
+import { logger } from './services/logger';
 import { ConceptCanvas } from './components/ConceptCanvas';
 import { PresenterHeader } from './components/PresenterHeader';
 import { PresenterSidebar } from './components/PresenterSidebar';
@@ -28,6 +29,7 @@ import { NodeInspector } from './components/NodeInspector';
 import { ToastContainer } from './components/ToastContainer';
 import { TeachingAssistant } from './components/TeachingAssistant';
 import { AuthModal } from './components/AuthModal';
+import { LandingPage } from './components/LandingPage';
 import { AuthPage } from './components/AuthPage';
 import { AdminPortal } from './components/AdminPortal';
 import { HistoryModal } from './components/HistoryModal';
@@ -35,11 +37,12 @@ import { HistoryModal } from './components/HistoryModal';
 export function App() {
   // Auth & Roles State
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => authService.getCurrentUser());
-  const [activeView, setActiveView] = useState<'auth' | 'studio' | 'admin'>(() => {
+  const [activeView, setActiveView] = useState<'landing' | 'auth' | 'studio' | 'admin'>(() => {
     const initialUser = authService.getCurrentUser();
-    if (!initialUser) return 'auth';
+    if (!initialUser) return 'landing';
     return initialUser.role === 'admin' ? 'admin' : 'studio';
   });
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
 
@@ -142,7 +145,7 @@ export function App() {
     const unsub = authService.subscribe((user) => {
       setCurrentUser(user);
       if (!user) {
-        setActiveView('auth');
+        setActiveView('landing');
       }
     });
     return unsub;
@@ -501,9 +504,10 @@ export function App() {
         color: '#06b6d4',
       };
       setNodes((prev) => [...prev, newNode]);
+      logger.info('Canvas', `Manual concept added by ${currentUser?.email || 'user'}`, { label: trimmed });
       toastService.success('Concept Added', `Added "${trimmed}" to canvas.`);
     }
-  }, [processSentence]);
+  }, [processSentence, currentUser]);
 
   // Restore past session from Lecture History
   const handleRestoreSession = useCallback((session: LectureHistoryItem) => {
@@ -513,11 +517,15 @@ export function App() {
     if (session.layoutMode) setLayoutMode(session.layoutMode);
     if (session.backgroundColor) setBackgroundColor(session.backgroundColor);
     if (session.gridStyle) setGridStyle(session.gridStyle);
+    logger.info('HistoryService', `Restored lecture "${session.title}"`, {
+      user: currentUser?.email,
+      nodeCount: session.nodes.length,
+    });
     toastService.success(
       'Lecture Restored',
       `Restored "${session.title}" (${session.nodes.length} concepts).`
     );
-  }, []);
+  }, [currentUser]);
 
   // Save current lecture to History
   const handleSaveCurrentSession = useCallback((title: string) => {
@@ -532,32 +540,93 @@ export function App() {
       authorRole: currentUser?.role || 'user',
       authorName: currentUser?.name || 'Educator',
     });
+    logger.info('HistoryService', `Saved lecture "${saved.title}"`, {
+      author: currentUser?.email,
+      nodeCount: nodes.length,
+    });
     toastService.success('Lecture Saved', `Saved "${saved.title}" to history.`);
     return saved;
   }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle, currentUser]);
 
-  // 1. Dedicated Full-Screen Login & Sign Up Page
-  if (!currentUser || activeView === 'auth') {
+  // 1. Public Platform Landing Page
+  if (activeView === 'landing' || (!currentUser && activeView !== 'auth')) {
     return (
       <div className="w-screen h-screen max-w-[100vw] flex flex-col overflow-hidden font-sans bg-[#070b14]">
-        <AuthPage
-          onSuccess={(user, targetView) => {
-            setCurrentUser(user);
-            setActiveView(targetView);
-            toastService.success(
-              `Welcome, ${user.name}`,
-              targetView === 'admin' ? 'Signed in to Admin Portal.' : 'Signed in to MindLinks.ai Studio.'
-            );
+        <LandingPage
+          onLoginClick={() => {
+            setAuthMode('login');
+            setActiveView('auth');
           }}
-          onCancelToStudio={currentUser ? () => setActiveView('studio') : undefined}
+          onGetStartedClick={() => {
+            setAuthMode('signup');
+            setActiveView('auth');
+          }}
+          isSignedIn={!!currentUser}
+          onContinueWorkspace={() => {
+            if (currentUser?.role === 'admin') {
+              setActiveView('admin');
+            } else {
+              setActiveView('studio');
+            }
+          }}
         />
         <ToastContainer />
       </div>
     );
   }
 
-  // 2. Dedicated Full-Screen Admin Portal
-  if (activeView === 'admin' && currentUser.role === 'admin') {
+  // 2. Unified Login & Sign Up Page (Same login entry for Users and Admins)
+  if (!currentUser || activeView === 'auth') {
+    return (
+      <div className="w-screen h-screen max-w-[100vw] flex flex-col overflow-hidden font-sans bg-[#070b14]">
+        <AuthPage
+          initialMode={authMode}
+          onSuccess={(user, targetView) => {
+            setCurrentUser(user);
+            setActiveView(targetView);
+            toastService.success(
+              `Welcome, ${user.name}`,
+              targetView === 'admin' ? 'Signed in to Admin Portal.' : 'Signed in to User Teaching Studio.'
+            );
+          }}
+          onBackToLanding={() => setActiveView('landing')}
+          onCancelToWorkspace={
+            currentUser
+              ? () => setActiveView(currentUser.role === 'admin' ? 'admin' : 'studio')
+              : undefined
+          }
+        />
+        <ToastContainer />
+      </div>
+    );
+  }
+
+  // 3. Dedicated Full-Screen Admin Portal (Role-Based Access Control enforced)
+  if (activeView === 'admin') {
+    if (currentUser.role !== 'admin') {
+      logger.warn('RBAC', `Blocked unauthorized Admin Portal access attempt by ${currentUser.email}`);
+      return (
+        <div className="w-screen h-screen max-w-[100vw] flex items-center justify-center p-6 bg-[#070b14] text-slate-100">
+          <div className="max-w-md w-full p-6 rounded-3xl bg-slate-900 border border-rose-500/40 text-center space-y-4 shadow-2xl">
+            <div className="text-3xl">🔒</div>
+            <h2 className="text-lg font-black text-white">Role-Based Access Restricted</h2>
+            <p className="text-xs text-slate-400">
+              Your account (<span className="font-mono text-slate-200">{currentUser.email}</span>) has{' '}
+              <span className="font-bold text-cyan-300">User</span> privileges. Administrator permissions are required to access the Admin Portal.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveView('studio')}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 text-white text-xs font-bold"
+            >
+              Return to User Studio
+            </button>
+          </div>
+          <ToastContainer />
+        </div>
+      );
+    }
+
     return (
       <div className="w-screen h-screen max-w-[100vw] flex flex-col overflow-hidden font-sans bg-[#070b14]">
         <AdminPortal
@@ -565,7 +634,10 @@ export function App() {
           engineMode={engineMode}
           layoutMode={layoutMode}
           gridStyle={gridStyle}
-          onChangeEngineMode={(mode) => setEngineMode(mode)}
+          onChangeEngineMode={(mode) => {
+            setEngineMode(mode);
+            logger.info('AdminPolicy', `AI extraction engine switched to ${mode}`, { admin: currentUser.email });
+          }}
           onChangeLayoutMode={(mode) => setLayoutMode(mode)}
           onChangeGridStyle={(style) => {
             setGridStyle(style);
@@ -573,14 +645,18 @@ export function App() {
               localStorage.setItem('talkframe_canvas_grid', style);
             }
           }}
-          onOpenStudio={() => setActiveView('studio')}
+          onOpenLanding={() => setActiveView('landing')}
+          onOpenStudio={() => {
+            logger.info('AdminPortal', `Admin ${currentUser.email} opened User Teaching Canvas`);
+            setActiveView('studio');
+          }}
           onRestoreSessionToStudio={(session) => {
             handleRestoreSession(session);
             setActiveView('studio');
           }}
           onSignOut={() => {
             authService.signOut();
-            setActiveView('auth');
+            setActiveView('landing');
           }}
         />
         <ToastContainer />
@@ -655,12 +731,16 @@ export function App() {
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenAssistant={() => setIsAssistantOpen(true)}
-        onOpenAuth={() => setActiveView('auth')}
+        onOpenAuth={() => {
+          setAuthMode('login');
+          setActiveView('auth');
+        }}
         onOpenHistory={() => setIsHistoryOpen(true)}
-        onOpenAdminPortal={() => setActiveView('admin')}
+        onOpenAdminPortal={currentUser.role === 'admin' ? () => setActiveView('admin') : undefined}
+        onOpenLanding={() => setActiveView('landing')}
         onSignOut={() => {
           authService.signOut();
-          setActiveView('auth');
+          setActiveView('landing');
         }}
       />
 

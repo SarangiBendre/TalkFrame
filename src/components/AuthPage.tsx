@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { authService, DEFAULT_USERS } from '../services/authService';
 import type { UserProfile, UserRole } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -7,7 +7,6 @@ import {
   Lock,
   User,
   Building2,
-  Shield,
   LogIn,
   UserPlus,
   Eye,
@@ -15,7 +14,7 @@ import {
   ArrowRight,
   Mic,
   GitBranch,
-  History,
+  Shield,
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
@@ -23,19 +22,18 @@ import {
 
 interface AuthPageProps {
   onSuccess: (user: UserProfile, targetView: 'studio' | 'admin') => void;
-  onCancelToStudio?: () => void;
+  onBackToLanding: () => void;
+  onCancelToWorkspace?: () => void;
   initialMode?: 'login' | 'signup';
-  initialRole?: UserRole;
 }
 
 export const AuthPage: React.FC<AuthPageProps> = ({
   onSuccess,
-  onCancelToStudio,
+  onBackToLanding,
+  onCancelToWorkspace,
   initialMode = 'login',
-  initialRole = 'user',
 }) => {
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
-  const [role, setRole] = useState<UserRole>(initialRole);
   const [name, setName] = useState<string>('');
   const [institution, setInstitution] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -44,16 +42,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setMode(initialMode);
+    setError(null);
+  }, [initialMode]);
+
   const isSignUp = mode === 'signup';
-  const isAdminRole = role === 'admin';
 
   const handleModeSwitch = (nextMode: 'login' | 'signup') => {
     setMode(nextMode);
-    setError(null);
-  };
-
-  const handleRoleSwitch = (nextRole: UserRole) => {
-    setRole(nextRole);
     setError(null);
   };
 
@@ -81,8 +78,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       }
 
       try {
-        const user = authService.signUp(name, email, password, role, institution);
-        onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
+        // Public registration always provisions a standard User (Educator) role;
+        // Admin privileges are granted strictly via Role-Based Access Control in Admin Portal.
+        const user = authService.signUp(name, email, password, 'user', institution);
+        onSuccess(user, 'studio');
       } catch (err: any) {
         setError(err?.message || 'Unable to create account.');
       }
@@ -95,7 +94,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
 
     try {
-      const user = authService.signIn(email, password, role);
+      // Unified login: role is determined by the authenticated account itself
+      const user = authService.signIn(email, password);
       onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
     } catch (err: any) {
       setError(err?.message || 'Sign in failed.');
@@ -105,15 +105,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const handleQuickDemo = (targetRole: UserRole) => {
     setError(null);
     const demo = DEFAULT_USERS[targetRole];
-    const user = authService.signIn(demo.email, 'password', targetRole);
-    onSuccess(user, targetRole === 'admin' ? 'admin' : 'studio');
+    const user = authService.signIn(demo.email, 'password');
+    onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
   };
 
   return (
     <div className="flex-1 min-h-0 w-full bg-[#070b14] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
-      {/* Subtle Ambient Dot Matrix & Radial Gradient Background */}
+      {/* Subtle Ambient Dot Matrix Background */}
       <div
-        className="fixed inset-0 pointer-events-none opacity-45"
+        className="fixed inset-0 pointer-events-none opacity-40"
         style={{
           backgroundImage: 'radial-gradient(rgba(99, 102, 241, 0.22) 1px, transparent 1px)',
           backgroundSize: '24px 24px',
@@ -124,101 +124,77 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
       {/* Main Content Wrapper */}
       <div className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col justify-center">
-        {onCancelToStudio && (
-          <div className="mb-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Home</span>
+          </button>
+
+          {onCancelToWorkspace && (
             <button
               type="button"
-              onClick={onCancelToStudio}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition"
+              onClick={onCancelToWorkspace}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/40 text-xs font-semibold text-cyan-300 hover:text-white hover:bg-slate-800 transition"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Workspace</span>
+              <span>Return to Current Session</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-          {/* Left Column: MindLinks.ai Brand Showcase */}
+          {/* Left Column: MindLinks.ai Unified Sign-In Info */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="flex items-center justify-between">
-              <BrandLogo size={48} animated={false} withText={true} />
-            </div>
+            <BrandLogo size={48} animated={false} withText={true} />
 
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span>Real-Time Speech-to-Concept Visual Studio</span>
+                <Shield className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Unified Sign In • Automatic Role Routing</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-                Turn spoken lectures into{' '}
+                One sign-in for{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400">
-                  connected idea maps
+                  Educators &amp; Admins
                 </span>
                 .
               </h1>
               <p className="text-sm text-slate-400 leading-relaxed max-w-xl">
-                MindLinks.ai listens naturally as you teach, extracts concepts automatically, and lets educators and administrators manage diagrams, lecture archives, and studio policies in one place.
+                Use the same login form with your account email. MindLinks.ai verifies your role automatically and directs Users to their Teaching Studio and Administrators to the dedicated Admin Portal.
               </p>
             </div>
 
-            {/* Miniature Concept Node Preview Card */}
-            <div className="hidden sm:block rounded-2xl bg-slate-900/80 border border-slate-800 p-4 shadow-xl backdrop-blur-md">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Live Idea Flow Preview
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-500/30">
-                  Connect Ideas
-                </span>
+            {/* Flow Cards */}
+            <div className="hidden sm:grid grid-cols-2 gap-3 text-xs">
+              <div className="p-4 rounded-2xl bg-slate-900/80 border border-cyan-500/30 space-y-1.5">
+                <div className="font-bold text-cyan-300 flex items-center gap-1.5">
+                  <Mic className="w-4 h-4" />
+                  <span>User Role → Teaching Studio</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Opens the live voice-to-concept diagram canvas, AI teaching assistant, and personal lecture history.
+                </p>
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex-1 p-3 rounded-xl bg-indigo-950/60 border border-indigo-500/40 text-center">
-                  <div className="font-bold text-white">🎙️ Spoken Topic</div>
-                  <div className="text-[10px] text-indigo-300 mt-0.5">Voice Input</div>
+              <div className="p-4 rounded-2xl bg-slate-900/80 border border-purple-500/30 space-y-1.5">
+                <div className="font-bold text-purple-300 flex items-center gap-1.5">
+                  <GitBranch className="w-4 h-4" />
+                  <span>Admin Role → Admin Portal</span>
                 </div>
-                <ArrowRight className="w-4 h-4 text-cyan-400 shrink-0" />
-                <div className="flex-1 p-3 rounded-xl bg-cyan-950/50 border border-cyan-500/40 text-center">
-                  <div className="font-bold text-white">🧠 Concept Map</div>
-                  <div className="text-[10px] text-cyan-300 mt-0.5">Auto Structured</div>
-                </div>
-                <ArrowRight className="w-4 h-4 text-emerald-400 shrink-0" />
-                <div className="flex-1 p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-center">
-                  <div className="font-bold text-white">🛡️ Admin & History</div>
-                  <div className="text-[10px] text-emerald-300 mt-0.5">Saved & Managed</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Feature Pills */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/90 flex items-start gap-2.5">
-                <Mic className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-slate-200">Voice & Manual</div>
-                  <div className="text-[11px] text-slate-400">Speak or type to build graphs</div>
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/90 flex items-start gap-2.5">
-                <GitBranch className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-slate-200">Smart Layouts</div>
-                  <div className="text-[11px] text-slate-400">Mindmaps, flows & comparisons</div>
-                </div>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-900/70 border border-slate-800/90 flex items-start gap-2.5">
-                <History className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-slate-200">Role Portals</div>
-                  <div className="text-[11px] text-slate-400">Dedicated Educator & Admin UI</div>
-                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Opens user &amp; RBAC governance, lecture archive controls, AI settings, and complete system logs.
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Interactive Login / Sign Up Card */}
+          {/* Right Column: Shared Login / Sign Up Form */}
           <div className="lg:col-span-6">
             <div className="w-full max-w-md mx-auto bg-slate-900/90 backdrop-blur-xl border border-slate-700/80 rounded-3xl shadow-2xl p-6 sm:p-7 space-y-5">
-              {/* Top Mode Tabs: Sign In vs Sign Up */}
+              {/* Top Mode Tabs: Login vs Get Started (Sign Up) */}
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800">
                 <button
                   type="button"
@@ -230,7 +206,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   }`}
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>Sign In</span>
+                  <span>Login</span>
                 </button>
                 <button
                   type="button"
@@ -249,55 +225,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               {/* Heading */}
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {isSignUp
-                    ? 'Create your MindLinks.ai account'
-                    : isAdminRole
-                      ? 'Administrator Portal Login'
-                      : 'Welcome back, Educator'}
+                  {isSignUp ? 'Get Started with MindLinks.ai' : 'Sign in to MindLinks.ai'}
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
                   {isSignUp
-                    ? 'Register as an educator or administrator to start mapping lectures.'
-                    : isAdminRole
-                      ? 'Manage users, lecture sessions, AI engines, and platform diagnostics.'
-                      : 'Sign in to access your teaching canvas, assistant, and saved history.'}
+                    ? 'Create your free Educator account to start connecting ideas.'
+                    : 'Enter your User or Administrator credentials below.'}
                 </p>
               </div>
 
-              {/* Role Portal Selector */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Account Portal
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleRoleSwitch('user')}
-                    className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition ${
-                      role === 'user'
-                        ? 'bg-blue-600/20 border-cyan-500/70 text-cyan-200 shadow-sm'
-                        : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                    }`}
-                  >
-                    <User className="w-4 h-4 text-cyan-400" />
-                    <span>Educator (User)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRoleSwitch('admin')}
-                    className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition ${
-                      role === 'admin'
-                        ? 'bg-purple-600/20 border-purple-500/70 text-purple-200 shadow-sm'
-                        : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                    }`}
-                  >
-                    <Shield className="w-4 h-4 text-purple-400" />
-                    <span>Admin Portal</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Authentication Form */}
+              {/* Unified Auth Form */}
               <form onSubmit={handleSubmit} className="space-y-3.5">
                 {isSignUp && (
                   <>
@@ -342,7 +279,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder={isAdminRole ? 'admin@mindlinks.ai' : 'teacher@institution.edu'}
+                      placeholder="user@mindlinks.ai or admin@mindlinks.ai"
                       required
                       className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
                     />
@@ -398,51 +335,41 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
                 <button
                   type="submit"
-                  className={`w-full py-2.5 rounded-xl text-white font-bold text-xs shadow-lg transition flex items-center justify-center gap-2 ${
-                    isAdminRole
-                      ? 'bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 shadow-purple-600/30'
-                      : 'bg-gradient-to-r from-cyan-600 via-indigo-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 shadow-indigo-600/30'
-                  }`}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2"
                 >
                   {isSignUp ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
-                  <span>
-                    {isSignUp
-                      ? `Create ${isAdminRole ? 'Admin' : 'Educator'} Account`
-                      : isAdminRole
-                        ? 'Enter Admin Portal'
-                        : 'Sign In to Teaching Studio'}
-                  </span>
+                  <span>{isSignUp ? 'Create Account' : 'Sign In'}</span>
                 </button>
               </form>
 
-              {/* Quick Demo Access */}
+              {/* Quick Demo Login Options */}
               <div className="pt-3 border-t border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>1-Click Instant Demo Access:</span>
+                  <span>Quick Demo Accounts:</span>
                   <button
                     type="button"
                     onClick={() => handleModeSwitch(isSignUp ? 'login' : 'signup')}
                     className="text-cyan-400 hover:underline font-semibold"
                   >
-                    {isSignUp ? 'Have an account? Sign In' : 'New user? Create Account'}
+                    {isSignUp ? 'Already registered? Login' : 'Need an account? Get Started'}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => handleQuickDemo('user')}
-                    className="py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition flex items-center justify-center gap-1.5"
+                    className="py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition flex flex-col items-center gap-0.5"
                   >
-                    <span>👩‍🏫</span>
-                    <span>Demo Educator</span>
+                    <span>👩‍🏫 Demo User</span>
+                    <span className="text-[9px] text-slate-400 font-mono">sarah.jenkins@mindlinks.ai</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleQuickDemo('admin')}
-                    className="py-2 px-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-[11px] font-semibold border border-purple-500/40 transition flex items-center justify-center gap-1.5"
+                    className="py-2 px-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 text-purple-200 text-[11px] font-semibold border border-purple-500/40 transition flex flex-col items-center gap-0.5"
                   >
-                    <span>🛡️</span>
-                    <span>Demo Admin Portal</span>
+                    <span>🛡️ Demo Admin</span>
+                    <span className="text-[9px] text-purple-300/80 font-mono">admin@mindlinks.ai</span>
                   </button>
                 </div>
               </div>
