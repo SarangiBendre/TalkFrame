@@ -6,10 +6,6 @@ import {
   ArrowRight,
   LogIn,
   UserPlus,
-  PenLine,
-  Sparkles,
-  Volume2,
-  Sliders,
   Compass,
 } from 'lucide-react';
 
@@ -221,12 +217,115 @@ const SCENARIO_COLUMNS: ScenarioColumn[] = [
   },
 ];
 
+interface TimelineFeature {
+  id: string;
+  code: string;
+  displayLine1: string;
+  displayLine2: string;
+  title: string;
+  lead: string;
+  details: { label: string; value: string }[];
+  codeColor: string;
+  displayGradient: string;
+  glowTopClass: string;
+  glowBottomClass: string;
+  dotGradient: string;
+  dotHalo: string;
+  railLineColor: string;
+}
+
+const TIMELINE_FEATURES: TimelineFeature[] = [
+  {
+    id: 'voice',
+    code: '01 / VOICE CAPTURE',
+    displayLine1: '01 / VOICE',
+    displayLine2: 'CAPTURE',
+    title: 'Natural Speech Capture',
+    lead: 'Speak naturally as MindLinks.ai segments phrases on pauses and builds visual ideas live.',
+    details: [
+      { label: 'Pause Window', value: '350ms – 1200ms tuning' },
+      { label: 'Recognition', value: 'Multi-language voice' },
+      { label: 'Transcript', value: 'Live side-by-side log' },
+    ],
+    codeColor: 'text-cyan-400',
+    displayGradient: 'from-cyan-200 via-cyan-400 to-indigo-400',
+    glowTopClass: 'bg-cyan-500/18',
+    glowBottomClass: 'bg-indigo-500/14',
+    dotGradient: 'from-cyan-300 to-indigo-400',
+    dotHalo: 'bg-cyan-400/20 ring-cyan-400/45 shadow-[0_0_16px_rgba(34,211,238,0.5)]',
+    railLineColor: 'from-cyan-400/80',
+  },
+  {
+    id: 'workspace',
+    code: '02 / WORKSPACE',
+    displayLine1: '02 / VISUAL',
+    displayLine2: 'WORKSPACE',
+    title: 'Interactive Concept Canvas',
+    lead: 'Shape every thought freely with smooth dragging, inline edits, and tailored grid styles.',
+    details: [
+      { label: 'Interactions', value: 'Freeform drag & branch' },
+      { label: 'Canvas Styles', value: 'Dots, grid, dark & light' },
+      { label: 'Manual Entry', value: 'Quick concept bar' },
+    ],
+    codeColor: 'text-indigo-400',
+    displayGradient: 'from-indigo-200 via-violet-400 to-fuchsia-400',
+    glowTopClass: 'bg-indigo-500/20',
+    glowBottomClass: 'bg-fuchsia-500/14',
+    dotGradient: 'from-indigo-300 to-violet-400',
+    dotHalo: 'bg-indigo-400/20 ring-indigo-400/45 shadow-[0_0_16px_rgba(129,140,248,0.55)]',
+    railLineColor: 'from-indigo-400/80',
+  },
+  {
+    id: 'assistant',
+    code: '03 / TEACHING AI',
+    displayLine1: '03 / TEACHING',
+    displayLine2: 'ASSISTANT',
+    title: 'AI Teaching Assistant',
+    lead: 'Turn dense lesson paragraphs and study outlines into structured maps in seconds.',
+    details: [
+      { label: 'Synthesis', value: 'One-click note parsing' },
+      { label: 'Clarity Cues', value: 'Relational phrasing guides' },
+      { label: 'Guidance', value: 'Context-aware session tips' },
+    ],
+    codeColor: 'text-emerald-400',
+    displayGradient: 'from-emerald-200 via-teal-300 to-cyan-400',
+    glowTopClass: 'bg-emerald-500/18',
+    glowBottomClass: 'bg-cyan-500/14',
+    dotGradient: 'from-emerald-300 to-cyan-400',
+    dotHalo: 'bg-emerald-400/20 ring-emerald-400/45 shadow-[0_0_16px_rgba(52,211,153,0.5)]',
+    railLineColor: 'from-emerald-400/80',
+  },
+  {
+    id: 'exports',
+    code: '04 / EXPORTS',
+    displayLine1: '04 / HISTORY',
+    displayLine2: '& EXPORTS',
+    title: 'History & Clean Exports',
+    lead: 'Restore past sessions with exact layout intact and download crisp files anywhere.',
+    details: [
+      { label: 'History', value: 'One-click board restore' },
+      { label: 'Visuals', value: 'Hi-res .PNG & vector .SVG' },
+      { label: 'Documents', value: '.MD outlines & .JSON' },
+    ],
+    codeColor: 'text-sky-400',
+    displayGradient: 'from-sky-200 via-sky-400 to-indigo-400',
+    glowTopClass: 'bg-sky-500/18',
+    glowBottomClass: 'bg-indigo-500/14',
+    dotGradient: 'from-sky-300 to-indigo-400',
+    dotHalo: 'bg-sky-400/20 ring-sky-400/45 shadow-[0_0_16px_rgba(56,189,248,0.5)]',
+    railLineColor: 'from-sky-400/80',
+  },
+];
+
 export const LandingPage: React.FC<LandingPageProps> = ({
   onLoginClick,
   onGetStartedClick,
   isSignedIn = false,
   onContinueWorkspace,
 }) => {
+  const [activeFeatureIdx, setActiveFeatureIdx] = useState<number>(0);
+  const activeFeature = TIMELINE_FEATURES[activeFeatureIdx] || TIMELINE_FEATURES[0];
+
   return (
     <div className="flex-1 min-h-0 w-full bg-[#060913] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
       {/* Interactive 2D Spider-Web Background Moving with Cursor & Subtle Ambient Glows */}
@@ -384,196 +483,134 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 3. CORE PLATFORM FEATURES — 4 Distinct Visual Compositions (Zero repetitive layout, zero boxy cards) */}
-        <section className="space-y-20 sm:space-y-24 pb-8">
+        {/* 3. EVERYTHING YOU NEED ON ONE FOCUSED BOARD — Timeline Rail Left + Display Showcase Right */}
+        <section className="space-y-10 pb-8">
           <ScrollReveal variant="rise" delayMs={40}>
             <div className="space-y-2 text-left">
               <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
                 Everything You Need on One Focused Board
               </h2>
               <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
-                Each capability works with a focused purpose so you can stay in flow while explaining ideas clearly.
+                Select any capability along the timeline to inspect how MindLinks.ai supports your workflow.
               </p>
             </div>
           </ScrollReveal>
 
-          {/* FEATURE 1 — Natural Speech Capture: Copy Left + Live Animated 14-Bar Frequency Spectrum Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center overflow-x-clip">
-            <ScrollReveal variant="slide-left" delayMs={40} className="lg:col-span-6 text-left space-y-4">
-              <div className="flex items-center gap-2.5 text-cyan-400 text-xs font-mono uppercase tracking-[0.18em]">
-                <Volume2 className="w-4 h-4" />
-                <span>Natural Speech Capture</span>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
-                Speak naturally without interrupting your train of thought.
-              </h3>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-                Adaptive pause detection listens calmly as you explain ideas, segmenting phrases along natural speech pauses and connecting key points in real time.
-              </p>
-            </ScrollReveal>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start overflow-x-clip">
+            {/* Left Column: Vertical Circle-Rail Timeline Navigation */}
+            <ScrollReveal variant="slide-left" delayMs={40} className="lg:col-span-5 text-left">
+              <div className="relative py-2">
+                {/* Continuous background rail line connecting timeline nodes */}
+                <div
+                  aria-hidden="true"
+                  className="absolute left-[11px] top-6 bottom-6 w-px bg-slate-800/90"
+                />
 
-            <ScrollReveal variant="slide-right" delayMs={150} className="lg:col-span-6 text-left">
-              <div className="space-y-6">
-                {/* Floating Multi-Bar Speech Frequency Visualizer directly over canvas */}
-                <div className="flex items-end justify-between gap-2 h-24 px-1" aria-hidden="true">
-                  {[28, 48, 72, 40, 88, 60, 96, 52, 78, 44, 84, 62, 46, 30].map((pct, i) => (
-                    <span
-                      key={i}
-                      style={{ height: `${pct}%`, animationDelay: `${i * 110}ms` }}
-                      className={`flex-1 rounded-full animate-neural-dot-${(i % 3) + 1} ${
-                        i % 3 === 0
-                          ? 'bg-gradient-to-t from-cyan-500/40 to-cyan-300'
-                          : i % 3 === 1
-                            ? 'bg-gradient-to-t from-indigo-500/40 to-indigo-300'
-                            : 'bg-gradient-to-t from-emerald-500/40 to-emerald-300'
-                      }`}
-                    />
-                  ))}
-                </div>
+                <div className="space-y-7">
+                  {TIMELINE_FEATURES.map((feat, idx) => {
+                    const isActive = idx === activeFeatureIdx;
+                    return (
+                      <button
+                        key={feat.id}
+                        type="button"
+                        onClick={() => setActiveFeatureIdx(idx)}
+                        className="group relative w-full flex items-start gap-5 pl-0 text-left cursor-pointer focus:outline-none"
+                      >
+                        {/* Circle Marker Centered Along Track */}
+                        <span className="relative z-10 w-6 h-6 flex items-center justify-center shrink-0 mt-0.5">
+                          {isActive ? (
+                            <>
+                              <span
+                                className={`w-5 h-5 rounded-full ring-1 flex items-center justify-center transition-all duration-300 ${feat.dotHalo}`}
+                              >
+                                <span
+                                  className={`w-2.5 h-2.5 rounded-full bg-gradient-to-br ${feat.dotGradient}`}
+                                />
+                              </span>
+                              {idx < TIMELINE_FEATURES.length - 1 && (
+                                <span
+                                  className={`absolute top-6 left-1/2 -translate-x-1/2 w-px h-8 bg-gradient-to-b ${feat.railLineColor} to-transparent`}
+                                />
+                              )}
+                            </>
+                          ) : (
+                            <span className="w-3 h-3 rounded-full border border-slate-600 bg-[#060913] group-hover:border-slate-400 transition-colors" />
+                          )}
+                        </span>
 
-                {/* Open Threshold Meter Hairline */}
-                <div className="space-y-2 pt-2 border-t border-slate-800/80">
-                  <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-                    <span>PAUSE SENSITIVITY RANGE</span>
-                    <span className="text-cyan-300 font-bold">350ms — 1200ms</span>
-                  </div>
-                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-300 pt-1">
-                    <span>Multi-language speech support</span>
-                    <span className="text-slate-600">•</span>
-                    <span>Live synced transcript panel</span>
-                  </div>
-                </div>
-              </div>
-            </ScrollReveal>
-          </div>
-
-          {/* FEATURE 2 — Interactive Workspace: FLIPPED LAYOUT (Open Node Schematic Left + Editorial Indigo Rail Right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center overflow-x-clip">
-            <ScrollReveal variant="spring-left" delayMs={40} className="lg:col-span-6 text-left order-2 lg:order-1">
-              <div className="relative py-6 space-y-6">
-                {/* Floating open 2D linked-node schematic directly on background canvas */}
-                <div className="flex items-center justify-between gap-3">
-                  <span className="px-4 py-2 rounded-full border border-indigo-400/50 bg-indigo-500/10 text-xs font-bold text-indigo-200">
-                    Core Concept
-                  </span>
-                  <span className="h-px flex-1 bg-gradient-to-r from-indigo-400/70 to-cyan-400/70" />
-                  <span className="px-4 py-2 rounded-full border border-cyan-400/50 bg-cyan-500/10 text-xs font-bold text-cyan-200">
-                    Branch Node
-                  </span>
-                  <span className="h-px flex-1 bg-gradient-to-r from-cyan-400/70 to-emerald-400/70" />
-                  <span className="px-4 py-2 rounded-full border border-emerald-400/50 bg-emerald-500/10 text-xs font-bold text-emerald-200">
-                    Sub-Idea
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-6 pt-4 border-t border-slate-800/70 text-xs">
-                  <div>
-                    <span className="block font-bold text-white">Freeform Drag</span>
-                    <span className="text-slate-400">Live curve updates</span>
-                  </div>
-                  <div>
-                    <span className="block font-bold text-white">Custom Canvases</span>
-                    <span className="text-slate-400">Dots, grid &amp; light</span>
-                  </div>
-                  <div>
-                    <span className="block font-bold text-white">Inline Editing</span>
-                    <span className="text-slate-400">Manual quick bar</span>
-                  </div>
+                        {/* Step Label & Title */}
+                        <span className="space-y-1 transition-all duration-200">
+                          <span
+                            className={`block text-[11px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                              isActive
+                                ? feat.codeColor
+                                : 'text-slate-600 group-hover:text-slate-400'
+                            }`}
+                          >
+                            {feat.code}
+                          </span>
+                          <span
+                            className={`block text-base sm:text-lg font-bold tracking-tight transition-colors ${
+                              isActive
+                                ? 'text-white'
+                                : 'text-slate-400 group-hover:text-slate-200'
+                            }`}
+                          >
+                            {feat.title}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </ScrollReveal>
 
-            <ScrollReveal variant="spring-right" delayMs={150} className="lg:col-span-6 text-left order-1 lg:order-2">
-              <div className="border-l-2 border-indigo-400/65 pl-6 sm:pl-8 space-y-4">
-                <div className="flex items-center gap-2.5 text-indigo-400 text-xs font-mono uppercase tracking-[0.18em]">
-                  <PenLine className="w-4 h-4" />
-                  <span>Interactive Workspace</span>
-                </div>
-                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
-                  Shape, refine, and organize every idea effortlessly.
-                </h3>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-                  Never feel locked into rigid templates. Drag any node freely, edit labels inline, sprout manual child branches, and switch grid textures or zoom levels cleanly.
-                </p>
-              </div>
-            </ScrollReveal>
-          </div>
+            {/* Right Column: Large Gradient Display Showcase Panel */}
+            <ScrollReveal variant="slide-right" delayMs={150} className="lg:col-span-7 text-left">
+              <div
+                key={activeFeature.id}
+                className="relative overflow-hidden border border-slate-800/85 bg-[#080d1a]/80 backdrop-blur-xl p-8 sm:p-12 lg:p-14 animate-detail-in shadow-2xl shadow-black/45"
+              >
+                {/* Ambient Corner Radial Glows matching active capability */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-20 -left-16 w-72 h-72 rounded-full blur-[95px] ${activeFeature.glowTopClass}`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -bottom-24 -right-16 w-72 h-72 rounded-full blur-[100px] ${activeFeature.glowBottomClass}`}
+                />
 
-          {/* FEATURE 3 — AI Teaching Assistant: Outline Cue Left + 3-Step Horizontal Pipeline Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start overflow-x-clip">
-            <ScrollReveal variant="focus-left" delayMs={40} className="lg:col-span-5 text-left space-y-4">
-              <div className="flex items-center gap-2.5 text-emerald-400 text-xs font-mono uppercase tracking-[0.18em]">
-                <Sparkles className="w-4 h-4" />
-                <span>AI Teaching Assistant</span>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
-                Distill dense outlines in seconds.
-              </h3>
-              <p className="text-xs font-mono text-emerald-300/80 border-l-2 border-emerald-400/60 pl-4 py-1 italic">
-                &ldquo;Paste any lecture paragraph or syllabus outline to generate clear visual links.&rdquo;
-              </p>
-            </ScrollReveal>
+                <div className="relative z-10">
+                  <div
+                    className={`text-4xl sm:text-5xl lg:text-[3.75rem] font-black uppercase tracking-tight leading-[1.03] text-transparent bg-clip-text bg-gradient-to-br ${activeFeature.displayGradient}`}
+                  >
+                    {activeFeature.displayLine1}
+                    <br />
+                    {activeFeature.displayLine2}
+                  </div>
 
-            <ScrollReveal variant="focus-right" delayMs={160} className="lg:col-span-7 text-left">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-slate-800/80 pt-6">
-                <div className="space-y-2">
-                  <span className="text-xs font-mono font-bold text-emerald-400">01 / PASTE</span>
-                  <h4 className="text-sm font-black text-white">Instant Synthesis</h4>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Convert long study notes or lesson drafts straight onto your board with one click.
+                  <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-6">
+                    {activeFeature.title}
+                  </h3>
+
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed mt-3 max-w-xl">
+                    {activeFeature.lead}
                   </p>
-                </div>
-                <div className="space-y-2">
-                  <span className="text-xs font-mono font-bold text-cyan-400">02 / FRAME</span>
-                  <h4 className="text-sm font-black text-white">Phrasing Patterns</h4>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Follow proven relational cues to explain cause, sequence, and contrast clearly.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <span className="text-xs font-mono font-bold text-indigo-400">03 / ADAPT</span>
-                  <h4 className="text-sm font-black text-white">Session Guidance</h4>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Contextual tips tailored gently to your live workspace without breaking focus.
-                  </p>
-                </div>
-              </div>
-            </ScrollReveal>
-          </div>
 
-          {/* FEATURE 4 — History & Clean Exports: Timeline Left + Open Architectural Crosshair 2x2 Format Mosaic Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center overflow-x-clip">
-            <ScrollReveal variant="diagonal-left" delayMs={40} className="lg:col-span-6 text-left space-y-5">
-              <div className="flex items-center gap-2.5 text-sky-400 text-xs font-mono uppercase tracking-[0.18em]">
-                <Sliders className="w-4 h-4" />
-                <span>History &amp; Clean Exports</span>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
-                Save sessions and share crisp diagrams anywhere.
-              </h3>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-                Revisit any saved board in your personal history with its layout intact, rely on safe undo confirmation, and export presentation-ready files anytime.
-              </p>
-            </ScrollReveal>
-
-            <ScrollReveal variant="diagonal-right" delayMs={160} className="lg:col-span-6 text-left">
-              {/* Open architectural 2x2 crosshair format mosaic (no outer box card) */}
-              <div className="grid grid-cols-2 border-t border-b border-slate-800/80 divide-x divide-slate-800/80">
-                <div className="p-6 space-y-1 border-b border-slate-800/80">
-                  <span className="font-mono text-lg font-black text-sky-300">.PNG</span>
-                  <p className="text-xs text-slate-400">High-resolution images for decks &amp; handouts</p>
-                </div>
-                <div className="p-6 space-y-1 border-b border-slate-800/80">
-                  <span className="font-mono text-lg font-black text-cyan-300">.SVG</span>
-                  <p className="text-xs text-slate-400">Crisp infinitely scalable vector graphics</p>
-                </div>
-                <div className="p-6 space-y-1">
-                  <span className="font-mono text-lg font-black text-indigo-300">.MD</span>
-                  <p className="text-xs text-slate-400">Structured Markdown lecture study notes</p>
-                </div>
-                <div className="p-6 space-y-1">
-                  <span className="font-mono text-lg font-black text-emerald-300">.JSON</span>
-                  <p className="text-xs text-slate-400">Full session backup &amp; instant restore</p>
+                  <div className="border-t border-slate-800/85 mt-8 pt-6 grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    {activeFeature.details.map((d) => (
+                      <div key={d.label} className="space-y-1">
+                        <span className="block text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+                          {d.label}
+                        </span>
+                        <span className="block text-xs sm:text-[13px] font-semibold text-slate-200">
+                          {d.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </ScrollReveal>
