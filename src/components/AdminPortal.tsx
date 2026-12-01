@@ -29,6 +29,7 @@ import {
   Check,
   Sparkles,
   Grid,
+  User,
 } from 'lucide-react';
 
 interface AdminPortalProps {
@@ -264,8 +265,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           </button>
 
           <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
-            <span className="text-purple-400">{currentUser.avatar || '🛡️'}</span>
-            <span className="font-semibold text-slate-200 max-w-[140px] truncate">{currentUser.name}</span>
+            <Shield className="w-3.5 h-3.5 text-purple-400" />
+            <span className="font-semibold text-slate-200">Administrator</span>
           </div>
 
           <button
@@ -415,7 +416,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between gap-2 text-xs"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="text-base">{u.avatar || '👤'}</span>
+                          <div className="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0">
+                            {u.role === 'admin' ? (
+                              <Shield className="w-3.5 h-3.5 text-purple-400" />
+                            ) : (
+                              <User className="w-3.5 h-3.5 text-cyan-400" />
+                            )}
+                          </div>
                           <div className="min-w-0">
                             <div className="font-semibold text-white truncate">{u.name}</div>
                             <div className="text-[11px] text-slate-400 truncate font-mono">{u.email}</div>
@@ -592,8 +599,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-lg shrink-0">
-                          {u.avatar || '👤'}
+                        <div className="w-10 h-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+                          {u.role === 'admin' ? (
+                            <Shield className="w-4 h-4 text-purple-400" />
+                          ) : (
+                            <User className="w-4 h-4 text-cyan-400" />
+                          )}
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">

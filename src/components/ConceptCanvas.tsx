@@ -11,8 +11,6 @@ import {
   Edit2,
   Check,
   X,
-  Compass,
-  Layers,
   Sparkles,
   PlusCircle,
   Eye,
@@ -21,6 +19,15 @@ import {
   ChevronUp,
   Eraser,
   Loader2,
+  PenLine,
+  ArrowUpDown,
+  Folder,
+  ArrowRight,
+  Scale,
+  Zap,
+  Flame,
+  CircleDot,
+  Diamond,
 } from 'lucide-react';
 
 interface ConceptCanvasProps {
@@ -66,7 +73,6 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   onManualAddConcept,
   onAddChildNode,
   onClearCanvas,
-  onOpenAssistant,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(1);
@@ -710,7 +716,10 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-cyan-400 hover:bg-cyan-500/15 font-semibold flex items-center justify-between transition"
                 >
                   <span>Type Custom %</span>
-                  <span className="text-[10px] text-slate-400 font-mono">✍️ Edit</span>
+                  <span className="text-[10px] text-slate-400 font-mono flex items-center gap-1">
+                    <PenLine className="w-3 h-3" />
+                    <span>Edit</span>
+                  </span>
                 </button>
               </div>
               <div className="border-t border-slate-800 pt-1">
@@ -758,7 +767,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
           >
             <ChevronUp className="w-3.5 h-3.5" />
           </button>
-          <span className="text-[10px] font-mono text-slate-400 font-bold px-0.5 select-none">↕</span>
+          <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 px-0.5 select-none" />
           <button
             onClick={() => setOffset((prev) => ({ ...prev, y: prev.y - 140 }))}
             title="Scroll Page Down (Wheel Down)"
@@ -811,7 +820,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
       </div>
 
       {/* Mini-Map Navigator (Bottom-Left above bar to avoid top-right HUD collision) */}
-      {showMinimap && nodes.length > 2 && (
+      {showMinimap && nodes.length > 3 && (
         <div className="canvas-hud absolute bottom-20 left-4 p-2 rounded-2xl glass-panel shadow-2xl border border-slate-800 z-20 flex flex-col gap-1 w-40 animate-pop-in">
           <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
             <span className="font-semibold uppercase tracking-wider text-slate-500">Navigator</span>
@@ -906,65 +915,22 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
             </svg>
           </div>
 
-          {/* Gentle blur-to-focus typography reveal */}
+          {/* Clean, Focused Welcome Typography */}
           <div className="animate-hello-fade flex flex-col items-center">
             <h3
-              className={`text-xl sm:text-2xl font-bold mb-1 tracking-tight ${
+              className={`text-xl sm:text-2xl font-bold mb-1.5 tracking-tight ${
                 isLight ? 'text-slate-800' : 'text-slate-200'
               }`}
             >
               Connect Ideas
             </h3>
             <p
-              className={`text-xs sm:text-sm font-medium mb-2 tracking-wide ${
-                isLight ? 'text-cyan-700' : 'text-cyan-400'
-              }`}
-            >
-              Live Teaching Canvas Ready
-            </p>
-            <p
               className={`text-xs sm:text-sm max-w-md mb-5 leading-relaxed text-center ${
                 isLight ? 'text-slate-600' : 'text-slate-400'
               }`}
             >
-              Speak naturally into your microphone or choose a lecture scenario. Your spoken thoughts will crystallize into structured concept maps in real time.
+              Speak naturally or type a concept below to generate structured visual diagrams in real time.
             </p>
-
-            {/* Quick Action Pills */}
-            <div className="flex items-center gap-2.5 mb-5 pointer-events-auto">
-              {onOpenAssistant && (
-                <button
-                  onClick={onOpenAssistant}
-                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/20 flex items-center gap-1.5 transition"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Ask Teaching Assistant</span>
-                </button>
-              )}
-            </div>
-
-            <div
-              className={`flex items-center gap-4 text-xs font-medium px-4 py-2 rounded-2xl border ${
-                isLight
-                  ? 'bg-white/90 border-slate-300 text-slate-700 shadow-sm'
-                  : 'bg-slate-900/60 border-slate-800/80 text-slate-400'
-              }`}
-            >
-              <span className="flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-indigo-400" />
-                Taxonomies & Trees
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1.5">
-                <Compass className="w-3.5 h-3.5 text-emerald-400" />
-                Sequential Flows
-              </span>
-              <span>•</span>
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                Comparisons & Causes
-              </span>
-            </div>
           </div>
         </div>
       )}
@@ -973,7 +939,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
       {onManualAddConcept && (
         <div className="canvas-hud absolute bottom-5 left-1/2 -translate-x-1/2 max-w-[94%] w-[94%] lg:max-w-xl p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60 flex items-center gap-1.5 sm:gap-2 animate-pop-in">
           <div className="flex items-center gap-2 px-3 py-1 bg-slate-900/90 rounded-xl border border-slate-700/70 flex-1 min-w-0">
-            <span className="text-sm select-none shrink-0">✍️</span>
+            <PenLine className="w-4 h-4 text-cyan-400 shrink-0" />
             <input
               type="text"
               value={manualConceptInput}
@@ -1050,23 +1016,23 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
   );
 };
 
-function getNodeBadgeInfo(type: string): { text: string; icon: string } {
+function getNodeBadgeInfo(type: string): { text: string; icon: React.ReactNode } {
   switch (type) {
     case 'root':
-      return { text: 'Topic Root', icon: '✦' };
+      return { text: 'Topic Root', icon: <Sparkles className="w-3 h-3" /> };
     case 'category':
-      return { text: 'Category', icon: '📁' };
+      return { text: 'Category', icon: <Folder className="w-3 h-3" /> };
     case 'step':
-      return { text: 'Step Flow', icon: '➜' };
+      return { text: 'Step Flow', icon: <ArrowRight className="w-3 h-3" /> };
     case 'comparison':
-      return { text: 'Contrast', icon: '⚖' };
+      return { text: 'Contrast', icon: <Scale className="w-3 h-3" /> };
     case 'cause':
-      return { text: 'Cause', icon: '⚡' };
+      return { text: 'Cause', icon: <Zap className="w-3 h-3" /> };
     case 'effect':
-      return { text: 'Effect', icon: '💥' };
+      return { text: 'Effect', icon: <Flame className="w-3 h-3" /> };
     case 'property':
-      return { text: 'Property', icon: '•' };
+      return { text: 'Property', icon: <CircleDot className="w-3 h-3" /> };
     default:
-      return { text: 'Concept', icon: '◆' };
+      return { text: 'Concept', icon: <Diamond className="w-3 h-3" /> };
   }
 }

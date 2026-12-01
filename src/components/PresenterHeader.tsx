@@ -2,15 +2,12 @@ import React, { useState, useEffect } from 'react';
 import type { LayoutMode, PresentationMode, UserProfile } from '../types';
 import { AudioVisualizer } from './AudioVisualizer';
 import { BrandLogo } from './BrandLogo';
-import { CanvasStylePopover } from './CanvasStylePopover';
-import { ClearCanvasModal } from './ClearCanvasModal';
 import {
   Mic,
   MicOff,
   Pause,
   Play,
   RotateCcw,
-  Eraser,
   Download,
   Settings,
   Layout,
@@ -21,11 +18,7 @@ import {
   FileCode,
   FileImage,
   BookOpen,
-  HelpCircle,
   Clock,
-  Palette,
-  MoreVertical,
-  Tv,
   Sparkles,
   History,
   User,
@@ -79,28 +72,17 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   frequencies,
   isPausedAutoDrawing,
   layoutMode,
-  presentationMode,
-  theme,
-  backgroundColor,
-  gridStyle,
   canUndo,
-  nodeCount,
   onToggleMic,
   onTogglePauseAutoDrawing,
   onUndo,
-  onClearCanvas,
   onChangeLayoutMode,
-  onChangePresentationMode,
-  onChangeTheme,
-  onChangeBackgroundColor,
-  onChangeGridStyle,
   onExportPNG,
   onExportSVG,
   onExportJSON,
   onExportNotes,
   onOpenSettings,
   onOpenManualAdd,
-  onOpenShortcuts,
   onOpenAssistant,
   onOpenAuth,
   onOpenHistory,
@@ -110,10 +92,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
 }) => {
   const [exportOpen, setExportOpen] = useState<boolean>(false);
   const [layoutOpen, setLayoutOpen] = useState<boolean>(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState<boolean>(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState<boolean>(false);
-  const [stylePopoverOpen, setStylePopoverOpen] = useState<boolean>(false);
-  const [clearModalOpen, setClearModalOpen] = useState<boolean>(false);
   const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
 
   // Recording Stopwatch Timer
@@ -238,17 +217,6 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
 
-        {/* Dedicated Erase / Clear Canvas Button */}
-        <button
-          onClick={() => setClearModalOpen(true)}
-          title="Erase Canvas Page (Wipe Chalkboard)"
-          aria-label="Erase Page"
-          className="p-1.5 sm:p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-rose-300 hover:text-rose-100 hover:bg-rose-500/20 transition shadow-sm flex items-center gap-1.5"
-        >
-          <Eraser className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-400" />
-          <span className="hidden 2xl:inline text-xs font-medium">Erase</span>
-        </button>
-
         {/* Add Manual Concept Node */}
         <button
           onClick={onOpenManualAdd}
@@ -310,20 +278,6 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           )}
         </div>
 
-        {/* Background & Colors Button */}
-        <button
-          onClick={() => setStylePopoverOpen(true)}
-          title="Choose Canvas Background Color & Grid"
-          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition shadow-sm"
-        >
-          <span
-            className="w-3 h-3 rounded-full border border-white/30 shrink-0 shadow-inner"
-            style={{ backgroundColor }}
-          />
-          <Palette className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden 2xl:inline">Color</span>
-        </button>
-
         {/* Export Dropdown */}
         <div className="relative">
           <button
@@ -374,7 +328,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           title="Open AI Teaching Assistant"
           className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600/30 to-indigo-600/30 border border-cyan-500/40 hover:border-cyan-400 text-cyan-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
         >
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
           <span className="hidden 2xl:inline">Assistant</span>
         </button>
 
@@ -397,12 +351,12 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
 
-        {/* User Auth & Account Menu Badge */}
+        {/* Privacy-Safe Account Menu Badge (No personal details exposed on User page) */}
         <div className="relative shrink-0">
           <button
             onClick={() => setAccountMenuOpen((o) => !o)}
-            title={`Signed in as ${currentUser.name} (${currentUser.role === 'admin' ? 'Administrator' : 'Educator'})`}
-            className={`px-2 sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition shadow-sm shrink-0 ${
+            title={currentUser.role === 'admin' ? 'Administrator Workspace' : 'User Workspace'}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition shadow-sm shrink-0 ${
               currentUser.role === 'admin'
                 ? 'bg-purple-950/40 border-purple-500/50 text-purple-200 hover:bg-purple-900/50'
                 : 'bg-cyan-950/40 border-cyan-500/50 text-cyan-200 hover:bg-cyan-900/50'
@@ -413,26 +367,26 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             ) : (
               <User className="w-3.5 h-3.5 text-cyan-400" />
             )}
-            <span className="max-w-[70px] sm:max-w-[95px] truncate hidden md:inline">{currentUser.name}</span>
-            <span
-              className={`text-[9px] px-1.5 py-0.5 rounded uppercase font-mono font-bold tracking-wider ${
-                currentUser.role === 'admin'
-                  ? 'bg-purple-500/25 text-purple-300'
-                  : 'bg-cyan-500/25 text-cyan-300'
-              }`}
-            >
-              {currentUser.role}
+            <span className="uppercase font-mono text-[10px] font-bold tracking-wider">
+              {currentUser.role === 'admin' ? 'Admin' : 'User'}
             </span>
           </button>
 
           {accountMenuOpen && (
             <div
-              className="absolute right-0 mt-2 w-60 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-2 z-50 text-xs animate-fadeIn"
+              className="absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-2 z-50 text-xs animate-fadeIn"
               onClick={() => setAccountMenuOpen(false)}
             >
               <div className="px-3.5 py-2 border-b border-slate-800 space-y-0.5">
-                <div className="font-bold text-white truncate">{currentUser.name}</div>
-                <div className="text-[11px] text-slate-400 font-mono truncate">{currentUser.email}</div>
+                <div className="font-bold text-white flex items-center gap-1.5">
+                  {currentUser.role === 'admin' ? (
+                    <Shield className="w-3.5 h-3.5 text-purple-400" />
+                  ) : (
+                    <User className="w-3.5 h-3.5 text-cyan-400" />
+                  )}
+                  <span>{currentUser.role === 'admin' ? 'Admin Account' : 'User Account'}</span>
+                </div>
+                <div className="text-[11px] text-slate-400">Private Workspace Active</div>
               </div>
 
               {currentUser.role === 'admin' && onOpenAdminPortal && (
@@ -451,7 +405,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
                   className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white mt-0.5"
                 >
                   <Home className="w-4 h-4 text-indigo-400" />
-                  <span>Platform Home Page</span>
+                  <span>Platform Home</span>
                 </button>
               )}
 
@@ -460,7 +414,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
                 className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white mt-0.5"
               >
                 <User className="w-4 h-4 text-cyan-400" />
-                <span>Switch Account / Login</span>
+                <span>Switch Account</span>
               </button>
 
               {onSignOut && (
@@ -478,96 +432,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             </div>
           )}
         </div>
-
-        {/* More Studio Options Menu */}
-        <div className="relative">
-          <button
-            onClick={() => setMoreMenuOpen(!moreMenuOpen)}
-            title="More Options"
-            aria-label="More Studio Options"
-            className="p-2 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-400 hover:text-white hover:bg-slate-800 transition shadow-sm"
-          >
-            <MoreVertical className="w-4 h-4" />
-          </button>
-
-          {moreMenuOpen && (
-            <div
-              className="absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-1.5 z-50 text-xs animate-fadeIn space-y-0.5"
-              onClick={() => setMoreMenuOpen(false)}
-            >
-              <button
-                onClick={() =>
-                  onChangePresentationMode(
-                    presentationMode === 'side-by-side' ? 'canvas-only' : 'side-by-side'
-                  )
-                }
-                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
-              >
-                <Tv className="w-4 h-4 text-indigo-400" />
-                <span>
-                  {presentationMode === 'side-by-side' ? 'Switch to Full Canvas' : 'Show Teleprompter Sidebar'}
-                </span>
-              </button>
-
-              <button
-                onClick={() => {
-                  if (backgroundColor.toLowerCase() === '#00ff00' || theme === 'chroma') {
-                    onChangeBackgroundColor('#070b14');
-                    onChangeTheme('dark');
-                  } else {
-                    onChangeBackgroundColor('#00ff00');
-                    onChangeTheme('chroma');
-                  }
-                }}
-                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
-              >
-                <Tv className="w-4 h-4 text-emerald-400" />
-                <span>
-                  {backgroundColor.toLowerCase() === '#00ff00' || theme === 'chroma'
-                    ? 'Exit OBS Key Mode'
-                    : 'OBS Chroma Green Mode'}
-                </span>
-              </button>
-
-              <button
-                onClick={onOpenShortcuts}
-                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-slate-300 hover:bg-slate-800 hover:text-white"
-              >
-                <HelpCircle className="w-4 h-4 text-cyan-400" />
-                <span>Keyboard Shortcuts ( ? )</span>
-              </button>
-
-              <div className="border-t border-slate-800 my-1" />
-
-              <button
-                onClick={() => setClearModalOpen(true)}
-                className="w-full text-left px-3.5 py-2 flex items-center gap-2.5 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
-              >
-                <Eraser className="w-4 h-4" />
-                <span>Erase Canvas Page...</span>
-              </button>
-            </div>
-          )}
-        </div>
       </div>
-
-      {/* Canvas Background & Style Modal Popover */}
-      <CanvasStylePopover
-        isOpen={stylePopoverOpen}
-        onClose={() => setStylePopoverOpen(false)}
-        currentColor={backgroundColor}
-        currentGrid={gridStyle}
-        onChangeColor={onChangeBackgroundColor}
-        onChangeGrid={onChangeGridStyle}
-      />
-
-      {/* Clear Canvas Safe Confirmation Dialog */}
-      <ClearCanvasModal
-        isOpen={clearModalOpen}
-        nodeCount={nodeCount}
-        onClose={() => setClearModalOpen(false)}
-        onConfirm={onClearCanvas}
-      />
     </header>
   );
 };

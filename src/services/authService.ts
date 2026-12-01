@@ -10,7 +10,6 @@ export const DEFAULT_USERS: Record<UserRole, UserProfile> = {
     name: 'Prof. Sarah Jenkins',
     email: 'sarah.jenkins@mindlinks.ai',
     role: 'user',
-    avatar: '👩‍🏫',
     institution: 'Stanford Teaching Lab',
     status: 'active',
     createdAt: Date.now() - 86400000 * 30,
@@ -21,7 +20,6 @@ export const DEFAULT_USERS: Record<UserRole, UserProfile> = {
     name: 'System Administrator',
     email: 'admin@mindlinks.ai',
     role: 'admin',
-    avatar: '🛡️',
     institution: 'MindLinks.ai Operations',
     status: 'active',
     createdAt: Date.now() - 86400000 * 90,
@@ -37,7 +35,6 @@ const SEED_DIRECTORY: UserProfile[] = [
     name: 'Dr. Marcus Chen',
     email: 'marcus.chen@mit.edu',
     role: 'user',
-    avatar: '👨‍🏫',
     institution: 'MIT Computer Science',
     status: 'active',
     createdAt: Date.now() - 86400000 * 14,
@@ -48,7 +45,6 @@ const SEED_DIRECTORY: UserProfile[] = [
     name: 'Dr. Elena Rostova',
     email: 'elena.rostova@oxford.ac.uk',
     role: 'user',
-    avatar: '👩‍🔬',
     institution: 'Oxford Data Lab',
     status: 'active',
     createdAt: Date.now() - 86400000 * 7,
@@ -143,7 +139,6 @@ export class AuthService {
       name: derivedName || (role === 'admin' ? 'Administrator' : 'Educator'),
       email: cleanEmail,
       role,
-      avatar: role === 'admin' ? '🛡️' : '👩‍🏫',
       institution: 'MindLinks.ai Workspace',
       status: 'active',
       createdAt: Date.now(),
@@ -185,7 +180,6 @@ export class AuthService {
       name: name.trim(),
       email: cleanEmail,
       role,
-      avatar: role === 'admin' ? '🛡️' : '👨‍🏫',
       institution: institution?.trim() || 'Independent Educator',
       status: 'active',
       createdAt: Date.now(),
@@ -217,7 +211,6 @@ export class AuthService {
       name: params.name.trim() || 'New Educator',
       email: cleanEmail,
       role: params.role,
-      avatar: params.role === 'admin' ? '🛡️' : '👨‍🏫',
       institution: params.institution?.trim() || 'MindLinks.ai Faculty',
       status: 'active',
       createdAt: Date.now(),
@@ -234,7 +227,6 @@ export class AuthService {
     entry.user = {
       ...entry.user,
       role,
-      avatar: role === 'admin' ? '🛡️' : '👩‍🏫',
     };
     this.saveDirectory();
     if (this.currentUser?.id === userId) {
@@ -273,7 +265,6 @@ export class AuthService {
     const updated: UserProfile = {
       ...base,
       role,
-      avatar: role === 'admin' ? '🛡️' : '👩‍🏫',
     };
     this.setCurrentUser(updated);
     return updated;

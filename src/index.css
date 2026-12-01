@@ -368,6 +368,39 @@
   animation: neuralDotBounce 1.2s ease-in-out infinite 0.36s;
 }
 
+/* 3D Perspective Stage & Floating Depth Utilities */
+.perspective-stage {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+@keyframes floatDepth3D {
+  0%, 100% {
+    transform: translate3d(0, 0px, 28px);
+  }
+  50% {
+    transform: translate3d(0, -8px, 40px);
+  }
+}
+
+.animate-float-3d {
+  animation: floatDepth3D 5s ease-in-out infinite;
+}
+
+.landing-3d-floor {
+  transform: perspective(900px) rotateX(64deg);
+  transform-origin: center top;
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center top, rgba(0, 0, 0, 0.85) 10%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at center top, rgba(0, 0, 0, 0.85) 10%, transparent 72%);
+}
+
 /* ==========================================================================
    MindLinks.ai Official Animated Logo Keyframes & Styles
    ========================================================================== */

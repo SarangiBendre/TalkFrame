@@ -53,7 +53,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
     {
       id: 'm1',
       sender: 'assistant',
-      text: "👋 Hi! I'm your MindLinks.ai Teaching Assistant. I'm here to help you connect ideas and turn natural speech into crystal-clear visual concept frameworks.",
+      text: "Hi! I'm your MindLinks.ai Teaching Assistant. I'm here to help you connect ideas and turn natural speech into crystal-clear visual concept frameworks.",
       quickPrompts: [
         'How should I speak for best diagrams?',
         'How do I use OBS green screen?',
@@ -398,7 +398,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
                     }}
                     className="text-[10px] px-2 py-0.5 rounded bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-300 font-semibold shrink-0 transition"
                   >
-                    Draw Now ➔
+                    <span>Draw Now</span>
                   </button>
                 </div>
               </div>

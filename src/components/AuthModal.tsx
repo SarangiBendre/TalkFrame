@@ -103,7 +103,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <span>👩‍🏫</span>
+              <User className="w-3.5 h-3.5" />
               <span>Educator (User)</span>
             </button>
             <button
@@ -118,7 +118,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <span>🛡️</span>
+              <Shield className="w-3.5 h-3.5" />
               <span>Admin</span>
             </button>
           </div>
@@ -199,16 +199,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <button
               type="button"
               onClick={() => handleQuickDemo('user')}
-              className="py-1.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition"
+              className="py-1.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition flex items-center justify-center gap-1.5"
             >
-              👩‍🏫 Quick Educator Demo
+              <User className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Quick Educator Demo</span>
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemo('admin')}
-              className="py-1.5 px-2 rounded-xl bg-purple-950/40 hover:bg-purple-900/50 text-purple-300 text-[11px] font-semibold border border-purple-500/30 transition"
+              className="py-1.5 px-2 rounded-xl bg-purple-950/40 hover:bg-purple-900/50 text-purple-300 text-[11px] font-semibold border border-purple-500/30 transition flex items-center justify-center gap-1.5"
             >
-              🛡️ Quick Admin Demo
+              <Shield className="w-3.5 h-3.5 text-purple-400" />
+              <span>Quick Admin Demo</span>
             </button>
           </div>
         </div>

@@ -34,6 +34,7 @@ import { AuthPage } from './components/AuthPage';
 import { AdminPortal } from './components/AdminPortal';
 import { HistoryModal } from './components/HistoryModal';
 import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
+import { Lock } from 'lucide-react';
 
 export function App() {
   // Auth & Roles State
@@ -633,8 +634,8 @@ export function App() {
               targetView === 'admin' ? 'Entering Admin Portal...' : 'Launching Teaching Studio...'
             );
             toastService.success(
-              `Welcome, ${user.name}`,
-              targetView === 'admin' ? 'Signed in to Admin Portal.' : 'Signed in to User Teaching Studio.'
+              targetView === 'admin' ? 'Admin Portal Ready' : 'User Studio Ready',
+              targetView === 'admin' ? 'Signed in with Administrator access.' : 'Signed in to your private workspace.'
             );
           }}
           onBackToLanding={() => navigateToView('landing', 'Returning Home...')}
@@ -656,11 +657,12 @@ export function App() {
       return (
         <div className="w-screen h-screen max-w-[100vw] flex items-center justify-center p-6 bg-[#070b14] text-slate-100">
           <div className="max-w-md w-full p-6 rounded-3xl bg-slate-900 border border-rose-500/40 text-center space-y-4 shadow-2xl">
-            <div className="text-3xl">🔒</div>
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6 text-rose-400" />
+            </div>
             <h2 className="text-lg font-black text-white">Role-Based Access Restricted</h2>
             <p className="text-xs text-slate-400">
-              Your account (<span className="font-mono text-slate-200">{currentUser.email}</span>) has{' '}
-              <span className="font-bold text-cyan-300">User</span> privileges. Administrator permissions are required to access the Admin Portal.
+              Your current account has <span className="font-bold text-cyan-300">User</span> privileges. Administrator permissions are required to access the Admin Portal.
             </p>
             <button
               type="button"

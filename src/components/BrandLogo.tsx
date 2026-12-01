@@ -13,7 +13,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   className = '',
   withText = true,
   animated = false,
-  isListening = false,
 }) => {
   return (
     <div className={`relative flex items-center gap-3 select-none ${className}`}>
@@ -170,19 +169,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {/* Brand Typography */}
       {withText && (
         <div className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className="font-handwriting text-xl font-bold tracking-wide text-white leading-none whitespace-nowrap">
-              MindLinks<span className="text-cyan-400">.ai</span>
-            </span>
-            <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider text-white shadow-sm ${
-              isListening
-                ? 'bg-gradient-to-r from-red-500 to-rose-500'
-                : 'bg-gradient-to-r from-cyan-500 to-indigo-500'
-            }`}>
-              {isListening ? 'REC' : 'LIVE'}
-            </span>
-          </div>
-          <span className="text-[10px] text-slate-400 font-medium tracking-wide">
+          <span className="font-handwriting text-xl font-bold tracking-wide text-white leading-none whitespace-nowrap">
+            MindLinks<span className="text-cyan-400">.ai</span>
+          </span>
+          <span className="text-[10px] text-slate-400 font-medium tracking-wide mt-0.5">
             Connect Ideas
           </span>
         </div>

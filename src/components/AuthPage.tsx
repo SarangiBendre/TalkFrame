@@ -298,7 +298,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="user@mindlinks.ai or admin@mindlinks.ai"
+                      placeholder="name@institution.edu"
                       required
                       className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
                     />
@@ -388,25 +388,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     type="button"
                     disabled={!!submittingState}
                     onClick={() => handleQuickDemo('user')}
-                    className="py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-70 text-slate-200 text-[11px] font-semibold border border-slate-700 transition flex flex-col items-center gap-0.5"
+                    className="py-2.5 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-70 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center justify-center gap-1.5"
                   >
-                    <span className="flex items-center gap-1">
-                      {submittingState === 'demo-user' ? <Loader2 className="w-3 h-3 animate-spin text-cyan-400" /> : '👩‍🏫'}
-                      <span>{submittingState === 'demo-user' ? 'Loading...' : 'Demo User'}</span>
-                    </span>
-                    <span className="text-[9px] text-slate-400 font-mono">sarah.jenkins@mindlinks.ai</span>
+                    {submittingState === 'demo-user' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                    ) : (
+                      <User className="w-3.5 h-3.5 text-cyan-400" />
+                    )}
+                    <span>{submittingState === 'demo-user' ? 'Loading...' : 'Demo User'}</span>
                   </button>
                   <button
                     type="button"
                     disabled={!!submittingState}
                     onClick={() => handleQuickDemo('admin')}
-                    className="py-2 px-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 disabled:opacity-70 text-purple-200 text-[11px] font-semibold border border-purple-500/40 transition flex flex-col items-center gap-0.5"
+                    className="py-2.5 px-3 rounded-xl bg-purple-950/50 hover:bg-purple-900/60 disabled:opacity-70 text-purple-200 text-xs font-semibold border border-purple-500/40 transition flex items-center justify-center gap-1.5"
                   >
-                    <span className="flex items-center gap-1">
-                      {submittingState === 'demo-admin' ? <Loader2 className="w-3 h-3 animate-spin text-purple-400" /> : '🛡️'}
-                      <span>{submittingState === 'demo-admin' ? 'Loading...' : 'Demo Admin'}</span>
-                    </span>
-                    <span className="text-[9px] text-purple-300/80 font-mono">admin@mindlinks.ai</span>
+                    {submittingState === 'demo-admin' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-purple-400" />
+                    ) : (
+                      <Shield className="w-3.5 h-3.5 text-purple-400" />
+                    )}
+                    <span>{submittingState === 'demo-admin' ? 'Loading...' : 'Demo Admin'}</span>
                   </button>
                 </div>
               </div>

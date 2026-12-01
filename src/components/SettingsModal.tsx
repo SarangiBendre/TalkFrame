@@ -510,19 +510,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => onSwitchRole('user')}
-                    className={`flex-1 py-1.5 rounded-lg font-bold text-xs transition ${
+                    className={`flex-1 py-1.5 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition ${
                       (userRole as string) === 'user' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'
                     }`}
                   >
-                    👩‍🏫 Switch to Educator
+                    <User className="w-3.5 h-3.5" />
+                    <span>Switch to User</span>
                   </button>
                   <button
                     onClick={() => onSwitchRole('admin')}
-                    className={`flex-1 py-1.5 rounded-lg font-bold text-xs transition ${
+                    className={`flex-1 py-1.5 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition ${
                       userRole === 'admin' ? 'bg-purple-600 text-white' : 'bg-slate-800 text-slate-400'
                     }`}
                   >
-                    🛡️ Switch to Admin
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>Switch to Admin</span>
                   </button>
                 </div>
               </div>
