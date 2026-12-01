@@ -1,19 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
 import { MirrorCube3D } from './MirrorCube3D';
 import {
   Mic,
   GitBranch,
-  History,
   ArrowRight,
   LogIn,
   UserPlus,
   Layers,
-  Download,
-  CheckCircle2,
-  BrainCircuit,
   PenLine,
   Sparkles,
+  Volume2,
+  Sliders,
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -23,29 +21,143 @@ interface LandingPageProps {
   onContinueWorkspace?: () => void;
 }
 
+interface InteractiveExample {
+  id: string;
+  tabLabel: string;
+  layoutBadge: string;
+  spokenSentence: string;
+  rootTitle: string;
+  branches: { label: string; detail: string; relation: string }[];
+}
+
+const INTERACTIVE_EXAMPLES: InteractiveExample[] = [
+  {
+    id: 'pipeline',
+    tabLabel: 'Machine Learning Flow',
+    layoutBadge: 'Sequential Pipeline',
+    spokenSentence:
+      'First we collect raw training data, then preprocess features, train the model weights, and finally evaluate accuracy.',
+    rootTitle: 'ML Workflow',
+    branches: [
+      { label: 'Data Collection', detail: 'Ingest raw datasets', relation: 'Step 1' },
+      { label: 'Preprocessing', detail: 'Clean & normalize features', relation: 'Step 2' },
+      { label: 'Model Training', detail: 'Optimize neural weights', relation: 'Step 3' },
+      { label: 'Evaluation', detail: 'Benchmark validation loss', relation: 'Step 4' },
+    ],
+  },
+  {
+    id: 'comparison',
+    tabLabel: 'Database Comparison',
+    layoutBadge: 'Comparison Matrix',
+    spokenSentence:
+      'Relational SQL databases enforce strict schemas and ACID transactions, whereas NoSQL stores offer flexible document scaling.',
+    rootTitle: 'Database Systems',
+    branches: [
+      { label: 'Relational (SQL)', detail: 'Fixed tables, joins & ACID guarantees', relation: 'Structured' },
+      { label: 'Non-Relational (NoSQL)', detail: 'Flexible documents & horizontal scale', relation: 'Distributed' },
+    ],
+  },
+  {
+    id: 'taxonomy',
+    tabLabel: 'Biology Concept Tree',
+    layoutBadge: 'Hierarchical Mindmap',
+    spokenSentence:
+      'Photosynthesis converts sunlight into chemical energy through light-dependent reactions in thylakoids and the Calvin cycle in stroma.',
+    rootTitle: 'Photosynthesis',
+    branches: [
+      { label: 'Light Reactions', detail: 'Captures photons to generate ATP & NADPH', relation: 'Stage A' },
+      { label: 'Calvin Cycle', detail: 'Fixes carbon dioxide into glucose molecules', relation: 'Stage B' },
+      { label: 'Chloroplast Stroma', detail: 'Enzymatic synthesis environment', relation: 'Location' },
+    ],
+  },
+];
+
+const WORKFLOW_DETAILS = [
+  {
+    id: 'voice',
+    label: 'Natural Speech Capture',
+    icon: <Volume2 className="w-4 h-4 text-cyan-400" />,
+    headline: 'Speak at your own pace without fighting menus',
+    description:
+      'Built-in pause detection listens cleanly as you explain ideas aloud, breaking sentences along natural pauses and linking concepts in real time. Need to answer an off-topic question? Hit Pause anytime so your transcript saves without altering your diagram.',
+    highlights: [
+      'Configurable pause sensitivity (350ms to 1200ms)',
+      'Multi-language speech recognition support',
+      'Live transcript buffer alongside your canvas',
+    ],
+  },
+  {
+    id: 'canvas',
+    label: 'Interactive Visual Canvas',
+    icon: <PenLine className="w-4 h-4 text-indigo-400" />,
+    headline: 'Arrange, edit, and style every chart effortlessly',
+    description:
+      'Never feel locked into rigid auto-layouts. Drag any system-generated concept node into your preferred position, edit labels inline, add manual child branches, customize dot or grid textures, and zoom smoothly with manual percentage input.',
+    highlights: [
+      'Freeform drag repositioning with auto-updating edge lines',
+      'Dotted matrix, blueprint grid, or clean solid boards',
+      'Manual node creation & phrase-to-diagram generation',
+    ],
+  },
+  {
+    id: 'assistant',
+    label: 'AI Teaching Assistant',
+    icon: <Sparkles className="w-4 h-4 text-emerald-400" />,
+    headline: 'Turn lesson outlines or paragraphs into maps in seconds',
+    description:
+      'Preparing slides or reviewing notes? Open the Teaching Assistant to paste lecture outlines, explore proven phrasing formulas, or generate full multi-branch diagrams directly onto your canvas.',
+    highlights: [
+      'One-click paragraph-to-diagram synthesis',
+      'Built-in relational phrasing formulas for crisp charts',
+      'Context-aware tips tailored to your active board',
+    ],
+  },
+  {
+    id: 'export',
+    label: 'History & Clean Exports',
+    icon: <Sliders className="w-4 h-4 text-sky-400" />,
+    headline: 'Save sessions and share crisp visuals anywhere',
+    description:
+      'Every session can be saved to your personal Lecture History and restored later with its exact layout and board styling intact. Export crisp high-resolution PNG images, scalable SVGs for slides, or structured Markdown lecture notes.',
+    highlights: [
+      'One-click restore from personal Lecture History',
+      'Vector SVG, high-res PNG, JSON & Markdown export',
+      'Full undo support and safe canvas erase confirmation',
+    ],
+  },
+];
+
 export const LandingPage: React.FC<LandingPageProps> = ({
   onLoginClick,
   onGetStartedClick,
   isSignedIn = false,
   onContinueWorkspace,
 }) => {
+  const [selectedExampleId, setSelectedExampleId] = useState<string>(INTERACTIVE_EXAMPLES[0].id);
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState<string>(WORKFLOW_DETAILS[0].id);
+
+  const activeExample =
+    INTERACTIVE_EXAMPLES.find((ex) => ex.id === selectedExampleId) || INTERACTIVE_EXAMPLES[0];
+  const activeWorkflow =
+    WORKFLOW_DETAILS.find((w) => w.id === selectedWorkflowId) || WORKFLOW_DETAILS[0];
+
   return (
     <div className="flex-1 min-h-0 w-full bg-[#060913] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
-      {/* Crisp 3D Perspective Grid Floor (Clean architectural depth, zero cheap neon blobs) */}
-      <div className="fixed inset-x-0 bottom-0 h-[52vh] pointer-events-none overflow-hidden opacity-60">
+      {/* Subtle 3D Perspective Grid Floor */}
+      <div className="fixed inset-x-0 bottom-0 h-[52vh] pointer-events-none overflow-hidden opacity-55">
         <div className="w-[140%] -ml-[20%] h-full landing-3d-floor" />
       </div>
 
-      {/* Top Navigation Bar (Prominent Brand on Left, Login & Get Started on Right) */}
-      <header className="sticky top-0 z-30 h-20 px-4 sm:px-8 lg:px-12 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 flex items-center justify-between gap-4 shrink-0">
-        <BrandLogo size={54} animated={false} withText={true} />
+      {/* Top Navigation Bar (Enlarged Brand Left, Login & Get Started Right) */}
+      <header className="sticky top-0 z-30 h-22 px-4 sm:px-8 lg:px-12 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 flex items-center justify-between gap-4 shrink-0">
+        <BrandLogo size={56} animated={false} withText={true} />
 
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           {isSignedIn && onContinueWorkspace ? (
             <button
               type="button"
               onClick={onContinueWorkspace}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-white text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-white text-slate-950 text-xs font-bold flex items-center gap-1.5 transition"
             >
               <span>Open Workspace</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -75,24 +187,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-16 space-y-20">
-        {/* 1. HERO SECTION WITH 3D MIRROR CUBE */}
+        {/* 1. HERO SECTION WITH SELF-SOLVING 3D MIRROR CUBE */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-semibold">
-              <BrainCircuit className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Voice-to-Visual Thinking Canvas</span>
-            </div>
-
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white leading-[1.1]">
-              Speak ideas naturally.{' '}
+              Turn spoken thoughts into{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300">
-                Watch them connect
-              </span>{' '}
-              in real time.
+                structured visual maps
+              </span>
+              .
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              MindLinks.ai listens to lectures, brainstorms, or written notes and instantly builds clean, interactive mindmaps, sequential flows, and comparison diagrams on an infinite visual board.
+              MindLinks.ai listens as you teach, study, or brainstorm — organizing complex concepts into clean, draggable mindmaps, step-by-step flowcharts, and comparison boards in real time.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -113,112 +220,198 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span>Login</span>
               </button>
             </div>
-
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400 pt-1">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                Live Speech &amp; Text Input
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                Drag-and-Drop Diagram Nodes
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                Instant PNG, SVG &amp; Notes Export
-              </span>
-            </div>
           </div>
 
-          {/* Interactive 3D Mirror Cube */}
+          {/* Right: Pure Self-Solving 3D Mirror Cube (Zero text on cube faces) */}
           <div className="lg:col-span-6">
             <MirrorCube3D />
           </div>
         </section>
 
-        {/* 2. HOW IT WORKS */}
+        {/* 2. INTERACTIVE LIVE IDEA-LINKING EXPLORER (Dynamic & hands-on, no static KPI boxes) */}
         <section className="space-y-6">
-          <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl font-black text-white">How MindLinks.ai Works</h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Three intuitive steps from spoken thought to structured visual clarity.
-            </p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <h2 className="text-2xl sm:text-3xl font-black text-white">
+                See How MindLinks.ai Connects Ideas
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-400 max-w-xl">
+                Choose a topic below to preview how natural speech transforms into organized visual structures automatically.
+              </p>
+            </div>
+
+            {/* Topic Switcher Tabs */}
+            <div className="flex flex-wrap gap-2">
+              {INTERACTIVE_EXAMPLES.map((ex) => {
+                const isActive = ex.id === activeExample.id;
+                return (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => setSelectedExampleId(ex.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition border ${
+                      isActive
+                        ? 'bg-indigo-600/25 border-indigo-400 text-white'
+                        : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                    }`}
+                  >
+                    {ex.tabLabel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 hover:border-slate-600 transition space-y-2.5 shadow-lg shadow-black/30">
-              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-cyan-400">
-                <Mic className="w-5 h-5" />
+          {/* Interactive Live Preview Stage */}
+          <div className="rounded-3xl bg-slate-900/90 border border-slate-800 p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-xl shadow-black/40">
+            {/* Left: Spoken / Typed Input */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-[11px] font-semibold text-cyan-300">
+                <Mic className="w-3.5 h-3.5" />
+                <span>Natural Input</span>
               </div>
-              <h3 className="text-base font-bold text-white">1. Speak or Write</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Capture natural classroom speech or type directly into the bottom bar and teaching assistant.
-              </p>
+              <blockquote className="text-sm sm:text-base text-slate-100 leading-relaxed font-medium border-l-2 border-cyan-500 pl-4">
+                &ldquo;{activeExample.spokenSentence}&rdquo;
+              </blockquote>
+              <div className="flex items-center gap-2 text-xs text-slate-400 pt-1">
+                <Layers className="w-4 h-4 text-indigo-400" />
+                <span>Detected Layout:</span>
+                <span className="text-white font-semibold">{activeExample.layoutBadge}</span>
+              </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 hover:border-slate-600 transition space-y-2.5 shadow-lg shadow-black/30">
-              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400">
-                <GitBranch className="w-5 h-5" />
+            {/* Right: Resulting Connected Nodes */}
+            <div
+              key={activeExample.id}
+              className="lg:col-span-7 rounded-2xl bg-slate-950/90 border border-slate-800/90 p-5 space-y-4 animate-fadeIn"
+            >
+              <div className="flex items-center justify-between">
+                <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600/20 border border-indigo-400/50 text-white text-xs font-bold flex items-center gap-2">
+                  <GitBranch className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{activeExample.rootTitle}</span>
+                </span>
+                <span className="text-[11px] font-mono text-slate-500">
+                  {activeExample.branches.length} linked concepts
+                </span>
               </div>
-              <h3 className="text-base font-bold text-white">2. Connect Ideas</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Automatically renders hierarchies, step-by-step pipelines, and side-by-side comparisons.
-              </p>
-            </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/85 border border-slate-800 hover:border-slate-600 transition space-y-2.5 shadow-lg shadow-black/30">
-              <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400">
-                <Download className="w-5 h-5" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {activeExample.branches.map((b) => (
+                  <div
+                    key={b.label}
+                    className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">{b.label}</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">
+                        {b.relation}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">{b.detail}</p>
+                  </div>
+                ))}
               </div>
-              <h3 className="text-base font-bold text-white">3. Arrange &amp; Export</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Reposition any node manually, save sessions to your history, and export PNG, SVG, or notes.
-              </p>
             </div>
           </div>
         </section>
 
-        {/* 3. CORE PLATFORM CAPABILITIES */}
-        <section className="space-y-6 pb-6">
-          <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl font-black text-white">Designed for Clarity &amp; Focus</h2>
+        {/* 3. DEEP-DIVE INTERACTIVE WORKFLOW EXPLORER */}
+        <section className="space-y-6 pb-8">
+          <div className="space-y-1.5">
+            <h2 className="text-2xl sm:text-3xl font-black text-white">
+              Everything You Need on One Focused Board
+            </h2>
             <p className="text-xs sm:text-sm text-slate-400">
-              Everything you need to explain complex subjects visually without distractions.
+              Select any capability below to explore how MindLinks.ai supports your sessions from start to finish.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-              <Layers className="w-5 h-5 text-cyan-400" />
-              <h3 className="text-sm font-bold text-white">Adaptive Layouts</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Switch between Mindmap trees, sequential Pipelines, and Comparison grids anytime.
-              </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Interactive Feature Selector List */}
+            <div className="lg:col-span-5 flex flex-col gap-2.5">
+              {WORKFLOW_DETAILS.map((item) => {
+                const isActive = item.id === activeWorkflow.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedWorkflowId(item.id)}
+                    className={`p-4 rounded-2xl border text-left transition flex items-center justify-between gap-3 ${
+                      isActive
+                        ? 'bg-slate-900 border-cyan-500/60 text-white shadow-lg shadow-black/30'
+                        : 'bg-slate-900/50 border-slate-800/80 text-slate-400 hover:text-slate-200 hover:bg-slate-900/80'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 text-sm font-bold">
+                      <span className="w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+                        {item.icon}
+                      </span>
+                      <span>{item.label}</span>
+                    </span>
+                    <ArrowRight
+                      className={`w-4 h-4 shrink-0 transition ${
+                        isActive ? 'text-cyan-400 translate-x-0.5' : 'text-slate-600'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-              <PenLine className="w-5 h-5 text-indigo-400" />
-              <h3 className="text-sm font-bold text-white">Manual Editing</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Drag nodes into custom positions, edit labels inline, or add branches on the fly.
-              </p>
-            </div>
+            {/* Interactive Detail Panel */}
+            <div
+              key={activeWorkflow.id}
+              className="lg:col-span-7 rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 flex flex-col justify-between space-y-6 animate-fadeIn shadow-xl shadow-black/40"
+            >
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold text-slate-200">
+                  {activeWorkflow.icon}
+                  <span>{activeWorkflow.label}</span>
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black text-white leading-snug">
+                  {activeWorkflow.headline}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  {activeWorkflow.description}
+                </p>
+              </div>
 
-            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-              <Sparkles className="w-5 h-5 text-emerald-400" />
-              <h3 className="text-sm font-bold text-white">Teaching Assistant</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Paste outlines or notes into the assistant to synthesize visual maps in seconds.
-              </p>
+              <div className="space-y-2.5 pt-4 border-t border-slate-800/90">
+                {activeWorkflow.highlights.map((h) => (
+                  <div key={h} className="flex items-center gap-2.5 text-xs text-slate-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                    <span>{h}</span>
+                  </div>
+                ))}
+              </div>
             </div>
+          </div>
+        </section>
 
-            <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-              <History className="w-5 h-5 text-sky-400" />
-              <h3 className="text-sm font-bold text-white">Session History</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Save lecture boards automatically and restore previous diagrams whenever needed.
-              </p>
-            </div>
+        {/* Bottom CTA */}
+        <section className="rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="space-y-1 text-center sm:text-left">
+            <h2 className="text-xl font-black text-white">Ready to map your next lecture or brainstorm?</h2>
+            <p className="text-xs text-slate-400">
+              Create an account or sign in to open your live visual board.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={onLoginClick}
+              className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition"
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              onClick={onGetStartedClick}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-xs font-bold text-white transition flex items-center gap-1.5"
+            >
+              <span>Get Started</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </section>
       </main>

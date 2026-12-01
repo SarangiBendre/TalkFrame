@@ -337,64 +337,44 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </button>
               </div>
 
-              {/* KPI Cards (with crisp skeleton shimmer while refreshing) */}
-              {isRefreshing ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {[1, 2, 3, 4].map((idx) => (
-                    <div key={idx} className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3 h-28">
-                      <div className="w-28 h-4 rounded skeleton-shimmer" />
-                      <div className="w-16 h-7 rounded skeleton-shimmer" />
-                      <div className="w-32 h-3 rounded skeleton-shimmer" />
-                    </div>
-                  ))}
+              {/* Interactive Live Operations Feed & Quick Jump Controls (Zero static KPI boxes) */}
+              <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('users')}
+                    className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold flex items-center gap-2 transition"
+                  >
+                    <Users className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>{activeUsersCount}/{users.length} Active Accounts</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('lectures')}
+                    className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold flex items-center gap-2 transition"
+                  >
+                    <Layers className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>{totalNodes} Concepts across {lectures.length} Lectures</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('logs')}
+                    className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-semibold flex items-center gap-2 transition"
+                  >
+                    <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>
+                      {logs.length} Events {errorLogsCount > 0 ? `(${errorLogsCount} Errors)` : '• Healthy'}
+                    </span>
+                  </button>
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>Registered Accounts</span>
-                    <Users className="w-4 h-4 text-cyan-400" />
-                  </div>
-                  <div className="text-2xl font-black text-white">{users.length}</div>
-                  <div className="text-[11px] text-emerald-400 font-medium">
-                    {activeUsersCount} active • {users.filter((u) => u.role === 'admin').length} admins
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>Saved Lectures</span>
-                    <BookOpen className="w-4 h-4 text-indigo-400" />
-                  </div>
-                  <div className="text-2xl font-black text-white">{lectures.length}</div>
-                  <div className="text-[11px] text-slate-400 font-medium">
-                    Across Mindmap & Flow layouts
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>Concepts Mapped</span>
-                    <Layers className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <div className="text-2xl font-black text-white">{totalNodes}</div>
-                  <div className="text-[11px] text-slate-400 font-medium">
-                    Extracted via {engineMode === 'gemini' ? 'Gemini AI' : 'Local NLP'}
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>System Health</span>
-                    <Activity className="w-4 h-4 text-purple-400" />
-                  </div>
-                  <div className="text-2xl font-black text-emerald-400">Operational</div>
-                  <div className="text-[11px] text-slate-400 font-medium">
-                    {logs.length} telemetry events ({errorLogsCount} errors)
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('logs')}
+                  className="text-xs font-bold text-purple-300 hover:text-purple-200 transition"
+                >
+                  Inspect All Logs →
+                </button>
               </div>
-              )}
 
               {/* Recent Users & Recent Lectures Split */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
