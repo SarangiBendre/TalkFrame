@@ -861,11 +861,11 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
             <BrandLogo size={76} withText={false} animated={true} />
           </div>
 
-          {/* Apple iPhone "hello" style cursive calligraphy reveal */}
+          {/* Handwriting Calligraphy Reveal for MindLinks.ai */}
           <div className="relative mb-2 flex flex-col items-center">
             <svg
-              viewBox="0 0 340 76"
-              className="w-72 sm:w-84 h-20 overflow-visible"
+              viewBox="0 0 440 96"
+              className="w-80 sm:w-[400px] h-24 overflow-visible"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
@@ -876,23 +876,40 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
                   <stop offset="100%" stopColor="#34d399" />
                 </linearGradient>
               </defs>
+              {/* Layer 1: Left-to-right cursive pen stroke */}
               <text
                 x="50%"
-                y="54"
+                y="64"
                 textAnchor="middle"
-                fontSize="50"
-                fontWeight="900"
-                fontFamily="system-ui, -apple-system, sans-serif"
-                letterSpacing="-1px"
+                fontSize="62"
+                fontWeight="700"
+                fontFamily="'Dancing Script', 'Pacifico', 'Brush Script MT', 'Segoe Script', cursive"
                 stroke="url(#iphone-hello-grad)"
-                strokeWidth="2.2"
-                fill={isLight ? '#0f172a' : '#ffffff'}
-                className="animate-iphone-hello drop-shadow-md"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                className="animate-handwriting-stroke"
               >
-                mindlinks.ai
+                MindLinks.ai
+              </text>
+              {/* Layer 2: Smooth ink fill sweeping in behind the pen stroke */}
+              <text
+                x="50%"
+                y="64"
+                textAnchor="middle"
+                fontSize="62"
+                fontWeight="700"
+                fontFamily="'Dancing Script', 'Pacifico', 'Brush Script MT', 'Segoe Script', cursive"
+                stroke="url(#iphone-hello-grad)"
+                strokeWidth="1.1"
+                fill={isLight ? '#0f172a' : '#ffffff'}
+                className="animate-handwriting-fill drop-shadow-md"
+              >
+                MindLinks.ai
               </text>
             </svg>
-            <div className="w-14 h-1 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 mt-0.5 opacity-80 animate-pulse" />
+            <div className="w-28 h-1 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-500 to-emerald-400 mt-0.5 animate-handwriting-underline" />
           </div>
 
           {/* Gentle blur-to-focus typography reveal */}

@@ -246,7 +246,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-slate-200 hover:text-white hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition shadow-sm"
         >
           <Plus className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden xl:inline">Concept</span>
+          <span className="hidden 2xl:inline">Concept</span>
         </button>
 
         {/* Layout Switcher Dropdown */}
@@ -256,7 +256,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:bg-slate-800 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition shadow-sm"
           >
             <Layout className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="hidden xl:inline">{getLayoutLabel(layoutMode)}</span>
+            <span className="hidden 2xl:inline">{getLayoutLabel(layoutMode)}</span>
           </button>
 
           {layoutOpen && (
@@ -321,7 +321,7 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700/80 shadow-sm"
           >
             <Download className="w-3.5 h-3.5 text-cyan-400" />
-            <span className="hidden xl:inline">Export</span>
+            <span className="hidden 2xl:inline">Export</span>
           </button>
 
           {exportOpen && (

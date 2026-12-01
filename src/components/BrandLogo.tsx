@@ -178,10 +178,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       {withText && (
         <div className="flex flex-col">
           <div className="flex items-center gap-1.5">
-            <span className="text-lg font-black tracking-tight text-white leading-none">
+            <span className="font-handwriting text-xl font-bold tracking-wide text-white leading-none whitespace-nowrap">
               MindLinks<span className="text-cyan-400">.ai</span>
             </span>
-            <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider text-white shadow-sm transition-all duration-300 ${
+            <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider text-white shadow-sm ${
               isListening
                 ? 'bg-gradient-to-r from-red-500 to-rose-500'
                 : 'bg-gradient-to-r from-cyan-500 to-indigo-500'

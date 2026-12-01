@@ -203,29 +203,94 @@
   border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-/* iPhone "Hello" Calligraphy Stroke Animation */
-@keyframes iphoneHelloStroke {
+/* Brand Handwriting Script Font Utility */
+.font-handwriting {
+  font-family: 'Dancing Script', 'Pacifico', 'Brush Script MT', 'Segoe Script', cursive;
+}
+
+/* Signature Calligraphy Handwriting Animation (Pen Stroke -> Ink Fill -> Underline) */
+@keyframes handwritingStroke {
   0% {
-    stroke-dashoffset: 1200;
+    stroke-dashoffset: 380;
+    clip-path: inset(0 100% 0 0);
     opacity: 0;
   }
-  15% {
+  4% {
     opacity: 1;
   }
-  80% {
+  44% {
     stroke-dashoffset: 0;
+    clip-path: inset(0 0% 0 0);
     opacity: 1;
   }
-  100% {
+  88% {
     stroke-dashoffset: 0;
+    clip-path: inset(0 0% 0 0);
     opacity: 1;
+  }
+  96%, 100% {
+    stroke-dashoffset: 0;
+    clip-path: inset(0 0% 0 0);
+    opacity: 0;
   }
 }
 
-.animate-iphone-hello {
-  stroke-dasharray: 1200;
-  stroke-dashoffset: 1200;
-  animation: iphoneHelloStroke 2.8s cubic-bezier(0.35, 0, 0.25, 1) forwards;
+@keyframes handwritingInkFill {
+  0%, 14% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  52% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+  }
+  88% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+  }
+  96%, 100% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 0;
+  }
+}
+
+@keyframes handwritingUnderline {
+  0%, 42% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  58% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  88% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  96%, 100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+.animate-handwriting-stroke {
+  stroke-dasharray: 380;
+  stroke-dashoffset: 380;
+  animation: handwritingStroke 6.5s cubic-bezier(0.37, 0, 0.25, 1) infinite;
+}
+
+.animate-handwriting-fill {
+  clip-path: inset(0 100% 0 0);
+  animation: handwritingInkFill 6.5s cubic-bezier(0.37, 0, 0.25, 1) infinite;
+}
+
+.animate-handwriting-underline {
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: handwritingUnderline 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @keyframes helloFadeIn {
