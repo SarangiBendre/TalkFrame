@@ -695,7 +695,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
           {/* Quick Zoom Presets Popover (Opens downward from Top-Right HUD) */}
           {isZoomMenuOpen && !isEditingZoom && (
             <div
-              className="absolute top-full right-0 mt-2 w-44 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 text-xs animate-pop-in space-y-1"
+              className="absolute top-full left-0 mt-2 w-44 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-2 z-50 text-xs animate-pop-in space-y-1"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
@@ -775,10 +775,10 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         <button
           onClick={fitToView}
           title="Fit All Nodes in Screen"
-          className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition"
+          className="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition"
         >
           <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden sm:inline">Fit View</span>
+          <span className="hidden xl:inline">Fit View</span>
         </button>
 
         {/* Erase Page Button */}
@@ -786,10 +786,10 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
           <button
             onClick={onClearCanvas}
             title="Erase Canvas Page"
-            className="px-2.5 py-1.5 rounded-xl hover:bg-rose-500/20 text-xs font-semibold text-rose-300 hover:text-rose-200 flex items-center gap-1.5 transition"
+            className="px-2 py-1.5 rounded-xl hover:bg-rose-500/20 text-xs font-semibold text-rose-300 hover:text-rose-200 flex items-center gap-1.5 transition"
           >
             <Eraser className="w-3.5 h-3.5 text-rose-400" />
-            <span className="hidden sm:inline">Erase</span>
+            <span className="hidden xl:inline">Erase</span>
           </button>
         )}
 
@@ -799,20 +799,20 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
         <button
           onClick={() => setIsStylePopoverOpen(true)}
           title="Canvas Background & Colors"
-          className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition"
+          className="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs font-semibold text-slate-200 hover:text-white flex items-center gap-1.5 transition"
         >
           <span
             className="w-3.5 h-3.5 rounded-full border border-white/30 shadow-inner shrink-0"
             style={{ backgroundColor: activeBg }}
           />
           <Palette className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden sm:inline">Color</span>
+          <span className="hidden xl:inline">Color</span>
         </button>
       </div>
 
-      {/* Mini-Map Navigator (Top-Left under header to prevent bottom HUD overlap) */}
+      {/* Mini-Map Navigator (Bottom-Left above bar to avoid top-right HUD collision) */}
       {showMinimap && nodes.length > 2 && (
-        <div className="canvas-hud absolute top-4 left-4 p-2 rounded-2xl glass-panel shadow-2xl border border-slate-800 z-20 flex flex-col gap-1 w-44 animate-pop-in">
+        <div className="canvas-hud absolute bottom-20 left-4 p-2 rounded-2xl glass-panel shadow-2xl border border-slate-800 z-20 flex flex-col gap-1 w-40 animate-pop-in">
           <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
             <span className="font-semibold uppercase tracking-wider text-slate-500">Navigator</span>
             <button
@@ -971,9 +971,9 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
 
       {/* Floating Manual Concept Generation & Writing Bar */}
       {onManualAddConcept && (
-        <div className="canvas-hud absolute bottom-5 left-1/2 -translate-x-1/2 max-w-xl w-[94%] sm:w-auto p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60 flex items-center gap-1.5 sm:gap-2 animate-pop-in">
-          <div className="flex items-center gap-2 px-3 py-1 bg-slate-900/90 rounded-xl border border-slate-700/70 flex-1">
-            <span className="text-sm select-none">✍️</span>
+        <div className="canvas-hud absolute bottom-5 left-1/2 -translate-x-1/2 max-w-[94%] w-[94%] lg:max-w-xl p-1.5 glass-panel rounded-2xl shadow-2xl z-20 border border-slate-700/60 flex items-center gap-1.5 sm:gap-2 animate-pop-in">
+          <div className="flex items-center gap-2 px-3 py-1 bg-slate-900/90 rounded-xl border border-slate-700/70 flex-1 min-w-0">
+            <span className="text-sm select-none shrink-0">✍️</span>
             <input
               type="text"
               value={manualConceptInput}
@@ -983,7 +983,7 @@ export const ConceptCanvas: React.FC<ConceptCanvasProps> = ({
               }}
               placeholder="Type topic or concept to generate / write..."
               aria-label="Manual concept input"
-              className="bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 outline-none w-44 sm:w-64"
+              className="bg-transparent text-xs sm:text-sm text-white placeholder-slate-400 outline-none w-full min-w-0"
             />
           </div>
           {/* Direct Add Node Button */}
