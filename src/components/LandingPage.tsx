@@ -161,7 +161,6 @@ interface ScenarioColumn {
   headline: string;
   summary: string;
   bullets: string[];
-  featured?: boolean;
   delayMs: number;
 }
 
@@ -212,7 +211,6 @@ const SCENARIO_COLUMNS: ScenarioColumn[] = [
       'Crisp PNG and scalable SVG slides',
       'Full undo and safe board reset',
     ],
-    featured: true,
     delayMs: 260,
   },
 ];
@@ -436,19 +434,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 key={col.id}
                 variant="rise"
                 delayMs={col.delayMs}
-                className={`group relative flex flex-col justify-between p-8 sm:p-10 text-left transition-colors duration-300 ${
-                  col.featured
-                    ? 'bg-gradient-to-b from-indigo-500/[0.11] via-cyan-500/[0.03] to-transparent'
-                    : 'hover:bg-slate-900/35'
-                }`}
+                className="group relative flex flex-col justify-between p-8 sm:p-10 text-left transition-colors duration-300 hover:bg-gradient-to-b hover:from-indigo-500/[0.11] hover:via-cyan-500/[0.03] hover:to-transparent"
               >
-                {/* Top highlight bar matching architectural comparison aesthetic */}
+                {/* Top highlight bar reveals smoothly on hover */}
                 <div
-                  className={`absolute top-0 inset-x-8 sm:inset-x-10 h-[2.5px] transition-opacity duration-300 ${
-                    col.featured
-                      ? 'bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400 opacity-100'
-                      : 'bg-gradient-to-r from-cyan-400/80 to-indigo-400/80 opacity-0 group-hover:opacity-100'
-                  }`}
+                  className="absolute top-0 inset-x-8 sm:inset-x-10 h-[2.5px] bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                 />
 
                 <div className="space-y-5">
