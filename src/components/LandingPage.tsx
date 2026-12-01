@@ -252,17 +252,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 space-y-24 sm:space-y-28">
-        {/* 1. HERO SECTION — Clean left typography alignment + Centered-Mic Generative Map */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 flex flex-col items-start text-left space-y-5 sm:space-y-6">
+      {/* Main Content — Aligned cleanly with top bar edges to utilize full width & left space */}
+      <main className="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 space-y-24 sm:space-y-28">
+        {/* 1. HERO SECTION — Spacious left typography + Centered-Mic Generative Map */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          <div className="lg:col-span-6 flex flex-col items-start text-left space-y-6 sm:space-y-7">
             <h1
-              className="animate-landing-rise text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-[2.85rem] font-black tracking-tight text-white leading-[1.15]"
+              className="animate-landing-rise text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-[3.25rem] font-black tracking-tight text-white leading-[1.14]"
               style={{ animationDelay: '60ms' }}
             >
-              <span className="whitespace-nowrap">Turn spoken thoughts</span>
-              <br />
+              <span className="sm:whitespace-nowrap">Turn spoken thoughts</span>
+              <br className="hidden sm:block" />{' '}
               into{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300 drop-shadow-[0_0_22px_rgba(56,189,248,0.28)]">
                 connected ideas
@@ -271,7 +271,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </h1>
 
             <p
-              className="animate-landing-rise text-[15px] sm:text-base text-slate-300/95 leading-[1.7] max-w-[490px]"
+              className="animate-landing-rise text-base sm:text-[17px] text-slate-300/95 leading-[1.75] max-w-[560px]"
               style={{ animationDelay: '160ms' }}
             >
               MindLinks.ai listens naturally as you teach, study, or brainstorm — transforming spoken explanations into clean, connected visual knowledge in real time.

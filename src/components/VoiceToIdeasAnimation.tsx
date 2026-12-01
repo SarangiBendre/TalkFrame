@@ -406,7 +406,7 @@ export const VoiceToIdeasAnimation: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[340px] sm:h-[380px] select-none overflow-hidden"
+      className="relative w-full h-[360px] sm:h-[410px] select-none overflow-hidden"
     >
       <canvas ref={canvasRef} className="w-full h-full block" />
 
