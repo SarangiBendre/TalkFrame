@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BrandLogo } from './BrandLogo';
-import { NeuralSphere3D } from './NeuralSphere3D';
+import { WebBackgroundCanvas } from './WebBackgroundCanvas';
+import { VoiceToIdeasAnimation } from './VoiceToIdeasAnimation';
 import {
   Mic,
   ArrowRight,
@@ -146,10 +147,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="flex-1 min-h-0 w-full bg-[#060913] text-slate-100 overflow-y-auto overflow-x-hidden relative flex flex-col">
-      {/* 3D Perspective Grid Floor & Intentional Ambient Hero Glows */}
-      <div className="fixed inset-x-0 bottom-0 h-[52vh] pointer-events-none overflow-hidden opacity-55">
-        <div className="w-[140%] -ml-[20%] h-full landing-3d-floor" />
-      </div>
+      {/* Interactive 2D Spider-Web Background Moving with Cursor & Subtle Ambient Glows */}
+      <WebBackgroundCanvas />
       <div className="fixed -top-40 right-10 w-[440px] h-[440px] rounded-full bg-cyan-500/12 blur-[110px] pointer-events-none" />
       <div className="fixed top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-indigo-600/14 blur-[110px] pointer-events-none" />
 
@@ -192,7 +191,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Main Content */}
       <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-16 space-y-20">
-        {/* 1. HERO SECTION WITH 3D NEURAL SPHERE & EXPLORE CTA */}
+        {/* 1. HERO SECTION WITH 2D VOICE-TO-IDEAS ANIMATION & EXPLORE CTA */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white leading-[1.1]">
@@ -221,9 +220,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
 
-          {/* Right: 3D Orbital Neural Sphere & Acoustic Core (Zero charts, zero boxes) */}
+          {/* Right: Pure 2D Live Voice-to-Connected-Ideas Animation (No logo, no charts, no 3D) */}
           <div className="lg:col-span-6">
-            <NeuralSphere3D />
+            <VoiceToIdeasAnimation />
           </div>
         </section>
 

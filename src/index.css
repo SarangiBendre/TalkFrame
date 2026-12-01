@@ -368,65 +368,7 @@
   animation: neuralDotBounce 1.2s ease-in-out infinite 0.36s;
 }
 
-/* 3D Perspective Stage & Floating Depth Utilities */
-.perspective-stage {
-  perspective: 1200px;
-}
-
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-
-@keyframes floatDepth3D {
-  0%, 100% {
-    transform: translate3d(0, 0px, 28px);
-  }
-  50% {
-    transform: translate3d(0, -8px, 40px);
-  }
-}
-
-.animate-float-3d {
-  animation: floatDepth3D 5s ease-in-out infinite;
-}
-
-@keyframes mirrorCubeOrbit {
-  0% {
-    transform: rotateX(-16deg) rotateY(0deg);
-  }
-  50% {
-    transform: rotateX(12deg) rotateY(180deg);
-  }
-  100% {
-    transform: rotateX(-16deg) rotateY(360deg);
-  }
-}
-
-.animate-mirror-cube {
-  animation: mirrorCubeOrbit 18s linear infinite;
-}
-
-@keyframes orbitSpin {
-  0% {
-    transform: rotateZ(0deg);
-  }
-  100% {
-    transform: rotateZ(360deg);
-  }
-}
-
-.animate-orbit-slow {
-  animation: orbitSpin 14s linear infinite;
-}
-
-.animate-orbit-medium {
-  animation: orbitSpin 10s linear infinite;
-}
-
-.animate-orbit-reverse {
-  animation: orbitSpin 18s linear infinite reverse;
-}
-
+/* Subtle Ambient Floor Grid for Auth Stage */
 .landing-3d-floor {
   transform: perspective(900px) rotateX(64deg);
   transform-origin: center top;
