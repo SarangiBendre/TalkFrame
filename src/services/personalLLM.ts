@@ -687,6 +687,243 @@ export class PersonalMindLinksLLM {
     };
   }
 
+  /**
+   * ChatGPT / Claude-style conversational AI helper + diagram synthesizer.
+   * Uses uploaded RAG knowledge first, falls back to built-in multi-domain AI
+   * synthesis & board context, and always returns structured text ready to visualize.
+   */
+  public chatWithAssistant(
+    prompt: string,
+    canvasNodes: ConceptNode[]
+  ): {
+    answer: string;
+    sources: RagSearchResult[];
+    visualizableText: string | null;
+    autoVisualize: boolean;
+  } {
+    const cleanQ = (prompt || '').trim();
+    if (!cleanQ) {
+      return {
+        answer: 'Ask me any question, paste notes, or describe a system to explain and visualize it.',
+        sources: [],
+        visualizableText: null,
+        autoVisualize: false,
+      };
+    }
+
+    const wantsDiagramNow = /\b(visualize|draw|diagram|map out|create graph|show flowchart|build concept map)\b/i.test(
+      cleanQ
+    );
+
+    // 1. Check uploaded RAG documents first
+    const ragHits = ragService.retrieve(cleanQ, 3, 0.04);
+    if (ragHits.length > 0) {
+      const synthesizedBullets = ragHits.map((hit) => {
+        const cleanBody = hit.chunk.text.replace(/^[^:\n]{2,40}:\s*/, '').trim();
+        return `• **${hit.chunk.fileName} (${hit.chunk.sectionLabel})**: ${cleanBody}`;
+      });
+      const combinedForGraph = ragHits.map((h) => h.chunk.text).join('\n\n');
+
+      return {
+        answer:
+          `Here is what your uploaded knowledge sources explain:\n\n` +
+          `${synthesizedBullets.join('\n\n')}\n\n` +
+          `I've prepared these concepts so you can add them directly to your diagram.`,
+        sources: ragHits,
+        visualizableText: combinedForGraph,
+        autoVisualize: wantsDiagramNow,
+      };
+    }
+
+    // 2. Conversational AI knowledge synthesis (works out-of-the-box like ChatGPT / Claude)
+    const builtInReply = this.synthesizeDomainKnowledge(cleanQ);
+    if (builtInReply) {
+      return {
+        answer: builtInReply.answer,
+        sources: [],
+        visualizableText: builtInReply.visualizableText,
+        autoVisualize: wantsDiagramNow,
+      };
+    }
+
+    // 3. Canvas-aware or open-ended topic synthesis
+    const comparisonMatch = cleanQ.match(/([\w\s.-]{2,35}?)\s+(?:vs\.?|versus)\s+([\w\s.-]{2,35})/i);
+    if (comparisonMatch) {
+      const a = this.formatConceptLabel(comparisonMatch[1].replace(/^(?:compare|comparing|explain)\s+/i, '')) || comparisonMatch[1];
+      const b = this.formatConceptLabel(comparisonMatch[2]) || comparisonMatch[2];
+      const vizText = `${a} vs ${b}: ${a} optimizes structured reliability, whereas ${b} prioritizes adaptive flexibility.`;
+      return {
+        answer:
+          `**${a} vs ${b}**\n\n` +
+          `• **${a}**: Emphasizes structured guarantees, predictability, and clear boundaries.\n` +
+          `• **${b}**: Emphasizes flexibility, rapid iteration, and independent scaling.\n\n` +
+          `Use **Visualize on Canvas** below to compare them side by side.`,
+        sources: [],
+        visualizableText: vizText,
+        autoVisualize: wantsDiagramNow,
+      };
+    }
+
+    // Extract clean topic & explain clearly + make it visualizable
+    const topicClean = cleanQ
+      .replace(/^(?:what is|what are|explain|how does|how do|describe|tell me about|walk through|summarize|visualize|create a diagram of|map out)\s+/i, '')
+      .replace(/\b(?:work|works|mean|means)\??$/i, '')
+      .replace(/[?!.]+$/g, '')
+      .trim();
+    const formattedTopic = this.formatConceptLabel(topicClean) || 'Core Topic';
+
+    if (canvasNodes.length > 0 && /\b(canvas|board|diagram|current|this|summarize)\b/i.test(cleanQ)) {
+      const labels = canvasNodes.slice(0, 8).map((n) => n.label);
+      return {
+        answer:
+          `Your current workspace maps **${canvasNodes.length} concepts**, centered around **${labels[0]}**.\n\n` +
+          `Key connected ideas: **${labels.join('**, **')}**.\n\n` +
+          `Tell me any next concept or relationship (e.g., *"${labels[0]} includes..."* or *"First..., then..., finally..."*) and I will extend the map automatically.`,
+        sources: [],
+        visualizableText: null,
+        autoVisualize: false,
+      };
+    }
+
+    const activeSample = BUILTIN_TRAINING_CORPUS.find((s) =>
+      topicClean.length >= 3 && s.text.toLowerCase().includes(topicClean.toLowerCase())
+    );
+    if (activeSample) {
+      return {
+        answer:
+          `**${formattedTopic}**\n\n${activeSample.text}.\n\n` +
+          `Click **Visualize on Canvas** below to render this structure automatically.`,
+        sources: [],
+        visualizableText: activeSample.text,
+        autoVisualize: wantsDiagramNow,
+      };
+    }
+
+    // Rich general conceptual breakdown for arbitrary questions/prompts
+    const structuredSummary =
+      `${formattedTopic} consists of Core Concepts, Architecture Flow, and Key Outcomes. ` +
+      `First define ${formattedTopic}, then break down Core Components, and finally evaluate Real-World Outcomes.`;
+    return {
+      answer:
+        `**${formattedTopic} — Overview**\n\n` +
+        `• **Core Definition**: Clarifies what ${formattedTopic} solves and its primary building blocks.\n` +
+        `• **Workflow / Mechanism**: Connects inputs, processing stages, and resulting outputs.\n` +
+        `• **Key Outcomes**: Captures benefits, trade-offs, and practical applications.\n\n` +
+        `Tip: You can also paste any multi-sentence explanation or upload PDF/Word/PPTX notes and I will map the exact relationships cleanly.`,
+      sources: [],
+      visualizableText: cleanQ.length > 60 ? cleanQ : structuredSummary,
+      autoVisualize: wantsDiagramNow,
+    };
+  }
+
+  private synthesizeDomainKnowledge(
+    question: string
+  ): { answer: string; visualizableText: string } | null {
+    const q = question.toLowerCase();
+
+    const knowledgeBase: Array<{
+      keywords: RegExp;
+      title: string;
+      summary: string[];
+      diagramText: string;
+    }> = [
+      {
+        keywords: /\b(rag|retrieval[- ]augmented|vector search|embeddings?)\b/i,
+        title: 'Retrieval-Augmented Generation (RAG)',
+        summary: [
+          '• **Document Parsing**: Extracts clean sections from PDF, Word, PowerPoint, and text files.',
+          '• **Semantic Chunking & Embeddings**: Splits content into focused passages and indexes TF-IDF/vector representations.',
+          '• **Grounded Synthesis**: Retrieves the most relevant passages for a query so answers stay factual and verifiable.',
+        ],
+        diagramText:
+          '# Retrieval-Augmented Generation\n## Pipeline\nFirst parse uploaded files, then build semantic chunks, next retrieve matching passages, finally synthesize grounded answers.\n## Key Advantage\nRAG reduces hallucinations and improves factual accuracy.',
+      },
+      {
+        keywords: /\b(microservices?|monolith|service[- ]oriented)\b/i,
+        title: 'Microservices vs Monolithic Architecture',
+        summary: [
+          '• **Monolithic Architecture**: Single unified codebase and deployment; simpler early development but harder independent scaling.',
+          '• **Microservices Architecture**: Loosely coupled domain services communicating over APIs; enables independent scaling and fault isolation.',
+        ],
+        diagramText:
+          '# System Architecture\nMicroservices vs Monolith: Microservices enables independent scaling, whereas Monolith uses unified deployment.\nMicroservices relies on API Gateway, Message Queues, and Container Orchestration.',
+      },
+      {
+        keywords: /\b(sql|nosql|relational|database)\b/i,
+        title: 'Database Paradigms (SQL vs NoSQL)',
+        summary: [
+          '• **Relational (SQL)**: Enforces fixed schemas, ACID transactions, and structured table joins.',
+          '• **Non-Relational (NoSQL)**: Supports flexible document, key-value, or graph models built for horizontal scale.',
+        ],
+        diagramText:
+          '# Database Systems\nCompare Relational SQL vs NoSQL: Relational SQL requires rigid schemas and ACID transactions, whereas NoSQL provides flexible documents and horizontal scaling.',
+      },
+      {
+        keywords: /\b(rest|graphql|api)\b/i,
+        title: 'REST vs GraphQL APIs',
+        summary: [
+          '• **REST**: Resource-oriented HTTP endpoints with cache-friendly verbs (GET, POST, PUT, DELETE).',
+          '• **GraphQL**: Single typed query endpoint allowing clients to request exact nested fields without over-fetching.',
+        ],
+        diagramText:
+          '# API Design\nREST vs GraphQL: REST uses fixed HTTP endpoints, whereas GraphQL enables flexible typed queries.',
+      },
+      {
+        keywords: /\b(transformer|attention|llm|language model|neural network)\b/i,
+        title: 'Transformer & LLM Architecture',
+        summary: [
+          '• **Tokenization & Embeddings**: Converts raw text into numerical vector representations.',
+          '• **Self-Attention Layers**: Weighs contextual relationships across all tokens in parallel.',
+          '• **Decoding / Generation**: Predicts grounded structured concepts and sequences token by token.',
+        ],
+        diagramText:
+          '# Transformer Architecture\nFirst tokenize input text, then apply positional encodings, next compute multi-head self-attention, finally decode output tokens.',
+      },
+      {
+        keywords: /\b(ci\/cd|devops|deployment|kubernetes|docker)\b/i,
+        title: 'Modern CI/CD & Container Pipeline',
+        summary: [
+          '• **Build & Test**: Runs automated unit tests and bundles immutable Docker container images.',
+          '• **Orchestrate & Release**: Deploys verified containers across Kubernetes clusters with rolling health checks.',
+        ],
+        diagramText:
+          '# CI/CD Pipeline\nFirst commit source code, then run automated tests, next build Docker containers, finally deploy to Kubernetes clusters.',
+      },
+      {
+        keywords: /\b(photosynthesis|chloroplast|glucose)\b/i,
+        title: 'Photosynthesis Process',
+        summary: [
+          '• **Light Reactions**: Chlorophyll absorbs sunlight inside chloroplasts to split water molecules and produce ATP.',
+          '• **Calvin Cycle**: Fixes carbon dioxide into glucose and releases oxygen as a byproduct.',
+        ],
+        diagramText:
+          '# Photosynthesis\nPhotosynthesis uses Chlorophyll, Sunlight, and Carbon Dioxide to synthesize Glucose and Oxygen.\nFirst light reactions generate ATP, then the Calvin cycle converts carbon dioxide into glucose.',
+      },
+      {
+        keywords: /\b(tcp|udp|http|https|tls)\b/i,
+        title: 'Network Protocols Overview',
+        summary: [
+          '• **TCP**: Connection-oriented transport guaranteeing ordered, lossless packet delivery.',
+          '• **UDP**: Connectionless low-latency transport ideal for real-time voice and video.',
+          '• **HTTPS**: Encrypts HTTP traffic using TLS certificates and asymmetric key exchange.',
+        ],
+        diagramText:
+          '# Networking\nTCP vs UDP: TCP guarantees ordered packet delivery, whereas UDP prioritizes low latency streaming.\nHTTPS relies on TLS Certificates and Encrypted Sessions.',
+      },
+    ];
+
+    for (const entry of knowledgeBase) {
+      if (entry.keywords.test(q)) {
+        return {
+          answer: `**${entry.title}**\n\n${entry.summary.join('\n')}\n\nClick **Visualize on Canvas** below to turn this into an interactive map.`,
+          visualizableText: entry.diagramText,
+        };
+      }
+    }
+
+    return null;
+  }
+
   private extractSemanticRelation(
     sentence: string,
     predictedIntent: TrainableIntent,

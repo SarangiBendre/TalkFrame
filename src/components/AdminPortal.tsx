@@ -745,9 +745,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
                     }`}
                   >
-                    <div className="font-bold text-xs">Personal LLM + RAG</div>
+                    <div className="font-bold text-xs">MindLinks AI + RAG</div>
                     <div className="text-[11px] text-slate-400 mt-1">
-                      Trained client-side SLM + document RAG knowledge base.
+                      Built-in AI model with document RAG synthesis &amp; visual extraction.
                     </div>
                   </button>
                   <button

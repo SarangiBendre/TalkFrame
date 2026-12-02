@@ -327,11 +327,11 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           )}
         </div>
 
-        {/* Document Upload, RAG & Personal LLM Trainer */}
+        {/* Document Upload & AI RAG Workspace */}
         {onOpenKnowledgeBase && (
           <button
             onClick={onOpenKnowledgeBase}
-            title="Upload PDF, Word, PPT & Train Personal LLM (RAG)"
+            title="Upload PDF, Word, PowerPoint & Docs (RAG)"
             className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 hover:border-emerald-400 text-emerald-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
           >
             <FileUp className="w-3.5 h-3.5 text-emerald-400" />

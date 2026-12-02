@@ -59,11 +59,11 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
     {
       id: 'm1',
       sender: 'assistant',
-      text: "Hi! I'm your MindLinks.ai Teaching Assistant. I'm here to help you connect ideas and turn natural speech into crystal-clear visual concept frameworks.",
+      text: "Hi! I'm your MindLinks AI Assistant. Ask me any question, compare concepts, explain topics from uploaded PDFs/Word/PPTs, or tell me what diagram to generate.",
       quickPrompts: [
+        'Compare SQL vs NoSQL',
+        'Explain RAG architecture',
         'How should I speak for best diagrams?',
-        'How do I use OBS green screen?',
-        'Suggest a lecture structure',
       ],
     },
   ]);
@@ -131,15 +131,18 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
           "First we ingest raw data, then we preprocess features, then we train neural network weights, and finally we evaluate accuracy."
         );
       } else {
-        const ragReply = personalLLM.answerQuestionWithRag(q, canvasNodes);
-        replyText = ragReply.answer;
-        if (ragReply.visualizableText) {
-          actionLabel = 'Visualize RAG Answer';
-          actionPayload = ragReply.visualizableText;
+        const aiReply = personalLLM.chatWithAssistant(q, canvasNodes);
+        replyText = aiReply.answer;
+        if (aiReply.autoVisualize && aiReply.visualizableText) {
+          onGenerateFromText(aiReply.visualizableText);
+          replyText = `${aiReply.answer}\n\n✅ Generated the diagram directly onto your canvas!`;
+        } else if (aiReply.visualizableText) {
+          actionLabel = 'Visualize on Canvas';
+          actionPayload = aiReply.visualizableText;
         }
         quickPrompts = [
-          'How should I speak for best diagrams?',
-          'Suggest a lecture structure',
+          'Compare REST vs GraphQL',
+          'Explain CI/CD pipeline',
         ];
       }
 

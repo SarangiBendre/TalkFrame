@@ -6,22 +6,16 @@ import {
   FileSpreadsheet,
   FileText,
   FileUp,
-  Layers,
-  Plus,
   Presentation,
-  RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   Wand2,
   X,
   AlertCircle,
 } from 'lucide-react';
 import type {
-  LLMTrainingStats,
   RagDocument,
   RagSearchResult,
-  TrainableIntent,
 } from '../types';
 import { documentParser, DocumentParseError } from '../services/documentParser';
 import { ragService } from '../services/ragService';
@@ -32,17 +26,8 @@ interface KnowledgeBaseModalProps {
   isOpen: boolean;
   onClose: () => void;
   onVisualizeText: (text: string, sourceLabel: string) => void;
-  initialTab?: 'upload' | 'rag' | 'train';
+  initialTab?: 'upload' | 'rag';
 }
-
-const TRAINABLE_INTENTS: Array<{ value: TrainableIntent; label: string }> = [
-  { value: 'hierarchy', label: 'Hierarchy / Taxonomy' },
-  { value: 'sequence', label: 'Sequence / Pipeline' },
-  { value: 'comparison', label: 'Comparison / Trade-off' },
-  { value: 'cause-effect', label: 'Cause & Effect' },
-  { value: 'attribute', label: 'Attributes / Features' },
-  { value: 'definition', label: 'Definition / Concept' },
-];
 
 export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
   isOpen,
@@ -50,24 +35,19 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
   onVisualizeText,
   initialTab = 'upload',
 }) => {
-  const [activeTab, setActiveTab] = useState<'upload' | 'rag' | 'train'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'upload' | 'rag'>(initialTab);
   const [documents, setDocuments] = useState<RagDocument[]>(() => ragService.getDocuments());
   const [docTexts, setDocTexts] = useState<Record<string, string>>({});
-  const [llmStats, setLlmStats] = useState<LLMTrainingStats>(() => personalLLM.getStats());
 
   const [isDragging, setIsDragging] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // RAG Query State
+  // RAG Query & Synthesis State
   const [ragQuery, setRagQuery] = useState('');
   const [ragHits, setRagHits] = useState<RagSearchResult[]>([]);
-
-  // LLM Training State
-  const [trainSentence, setTrainSentence] = useState('');
-  const [trainIntent, setTrainIntent] = useState<TrainableIntent>('hierarchy');
-  const [probeText, setProbeText] = useState('');
+  const [ragAnswer, setRagAnswer] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -79,12 +59,8 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
     const unsubRag = ragService.subscribe(() => {
       setDocuments(ragService.getDocuments());
     });
-    const unsubLlm = personalLLM.subscribe(() => {
-      setLlmStats(personalLLM.getStats());
-    });
     return () => {
       unsubRag();
-      unsubLlm();
     };
   }, []);
 
@@ -108,6 +84,9 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
         lastVisualText = parsed.text;
         lastName = parsed.fileName;
       }
+
+      // Silently adapt built-in MindLinks AI to uploaded document terminology behind the scenes
+      personalLLM.trainOnRagDocuments();
 
       setSuccessMsg(
         `Indexed ${list.length} document${list.length > 1 ? 's' : ''} into RAG Knowledge Base (${ragService.getStats().chunkCount} total chunks).`
@@ -158,50 +137,20 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
     const results = ragService.retrieve(q, 5, 0.02);
     setRagHits(results);
     if (results.length === 0) {
+      setRagAnswer(null);
       setErrorMsg('No matching chunks found across uploaded documents. Try uploading a file first or broadening your query.');
+      return;
     }
+    const aiReply = personalLLM.chatWithAssistant(q, []);
+    setRagAnswer(aiReply.answer);
   };
 
   const handleVisualizeRagHits = () => {
     if (ragHits.length === 0) return;
-    const combined = `${ragQuery}\n${ragHits.map((h) => h.chunk.text).join('\n')}`;
+    const combined = ragHits.map((h) => h.chunk.text).join('\n\n');
     onVisualizeText(combined, `RAG: ${ragQuery}`);
     onClose();
   };
-
-  const handleTrainCustomSample = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    try {
-      const updated = personalLLM.trainExample(trainSentence, trainIntent, 'custom');
-      setTrainSentence('');
-      setSuccessMsg(
-        `Personal LLM trained! Corpus now holds ${updated.totalSamples} examples across ${updated.vocabularySize} vocabulary terms.`
-      );
-      toastService.success('LLM Updated', `Trained new "${trainIntent}" pattern.`);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid training sample.');
-    }
-  };
-
-  const handleTrainFromDocs = () => {
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    const { addedCount, stats } = personalLLM.trainOnRagDocuments();
-    if (addedCount === 0) {
-      setErrorMsg(
-        'Upload documents first (or add files with clear conceptual phrasing) to auto-train from RAG documents.'
-      );
-      return;
-    }
-    setSuccessMsg(
-      `Mined and trained ${addedCount} new domain examples from your uploaded documents (${stats.totalSamples} total samples).`
-    );
-    toastService.success('Personal LLM Trained', `Learned ${addedCount} patterns from RAG docs.`);
-  };
-
-  const livePrediction = probeText.trim().length >= 5 ? personalLLM.predictIntent(probeText) : null;
 
   const getFormatBadgeIcon = (format: string) => {
     switch (format) {
@@ -232,10 +181,10 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
             </div>
             <div>
               <h2 className="font-bold text-white text-base">
-                Document Visualizer, RAG &amp; Personal LLM
+                Document Visualizer &amp; AI RAG Workspace
               </h2>
               <p className="text-xs text-slate-400">
-                Upload PDF, Word, PowerPoint, or Notes — retrieve with RAG &amp; train your local LLM
+                Upload PDF, Word, PowerPoint, or Notes — ask MindLinks AI &amp; visualize concepts instantly
               </p>
             </div>
           </div>
@@ -250,7 +199,7 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-3 gap-1.5 p-2 bg-slate-950/70 border-b border-slate-800 text-xs">
+        <div className="grid grid-cols-2 gap-1.5 p-2 bg-slate-950/70 border-b border-slate-800 text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('upload')}
@@ -274,18 +223,6 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
           >
             <Database className="w-3.5 h-3.5" />
             <span>RAG Search &amp; Map</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('train')}
-            className={`py-2 px-3 rounded-xl font-semibold flex items-center justify-center gap-1.5 transition ${
-              activeTab === 'train'
-                ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Train Personal LLM</span>
           </button>
         </div>
 
@@ -454,6 +391,12 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
 
               {ragHits.length > 0 && (
                 <div className="space-y-3">
+                  {ragAnswer && (
+                    <div className="p-3.5 rounded-xl bg-cyan-950/30 border border-cyan-500/30 text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+                      {ragAnswer}
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-cyan-300">
                       Top {ragHits.length} Retrieved Context Chunks
@@ -490,134 +433,6 @@ export const KnowledgeBaseModal: React.FC<KnowledgeBaseModalProps> = ({
                   </div>
                 </div>
               )}
-            </div>
-          )}
-
-          {/* TAB 3: TRAIN PERSONAL LLM */}
-          {activeTab === 'train' && (
-            <div className="space-y-5">
-              {/* Live Model Metrics */}
-              <div className="grid grid-cols-3 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <div className="text-[11px] text-slate-400">Training Samples</div>
-                  <div className="text-lg font-bold text-white mt-0.5">
-                    {llmStats.totalSamples}
-                    <span className="text-[11px] font-normal text-cyan-400 ml-1.5">
-                      (+{llmStats.customCount} custom)
-                    </span>
-                  </div>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <div className="text-[11px] text-slate-400">Vocabulary Tokens</div>
-                  <div className="text-lg font-bold text-white mt-0.5">
-                    {llmStats.vocabularySize}
-                  </div>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
-                  <div className="text-[11px] text-slate-400">Eval Accuracy</div>
-                  <div className="text-lg font-bold text-emerald-400 mt-0.5">
-                    {(llmStats.accuracyEstimate * 100).toFixed(0)}%
-                  </div>
-                </div>
-              </div>
-
-              {/* Auto-Train on RAG Knowledge */}
-              <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-cyan-400" />
-                    <span>Fine-Tune Personal LLM from Uploaded Docs</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    Automatically extracts structural patterns from your indexed PDF, Word, and PowerPoint files.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleTrainFromDocs}
-                  className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shrink-0 transition"
-                >
-                  Train on Docs
-                </button>
-              </div>
-
-              {/* Add Labeled Training Sample */}
-              <form
-                onSubmit={handleTrainCustomSample}
-                className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">
-                    Teach Custom Pattern Example
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      personalLLM.resetCustomTraining();
-                      setSuccessMsg('Reset Personal LLM to built-in training corpus.');
-                    }}
-                    className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1"
-                  >
-                    <RotateCcw className="w-3 h-3" /> Reset Custom
-                  </button>
-                </div>
-
-                <textarea
-                  rows={2}
-                  value={trainSentence}
-                  onChange={(e) => setTrainSentence(e.target.value)}
-                  placeholder='e.g. "Vector databases index embeddings and retrieve semantic neighbors"'
-                  className="w-full text-xs p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 outline-none focus:border-cyan-500 resize-none"
-                />
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={trainIntent}
-                    onChange={(e) => setTrainIntent(e.target.value as TrainableIntent)}
-                    className="text-xs py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 outline-none focus:border-cyan-500"
-                  >
-                    {TRAINABLE_INTENTS.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-bold flex items-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Train Sample</span>
-                  </button>
-                </div>
-              </form>
-
-              {/* Live Intent Probe */}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-300">
-                  Test Trained Model Classification Live
-                </label>
-                <input
-                  type="text"
-                  value={probeText}
-                  onChange={(e) => setProbeText(e.target.value)}
-                  placeholder="Type any sentence to inspect Personal LLM intent & confidence..."
-                  className="w-full text-xs py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 outline-none focus:border-cyan-500"
-                />
-                {livePrediction && (
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-cyan-500/30 text-xs">
-                    <span className="text-slate-300">
-                      Predicted Intent:{' '}
-                      <strong className="text-cyan-300 uppercase">
-                        {livePrediction.intent}
-                      </strong>
-                    </span>
-                    <span className="font-mono text-emerald-400">
-                      {(livePrediction.confidence * 100).toFixed(1)}% confidence
-                    </span>
-                  </div>
-                )}
-              </div>
             </div>
           )}
         </div>

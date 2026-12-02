@@ -595,6 +595,7 @@ export function App() {
         for (const file of Array.from(e.dataTransfer.files)) {
           const parsed = await documentParser.parseFile(file);
           ragService.indexDocument(parsed);
+          personalLLM.trainOnRagDocuments();
           handleVisualizeDocumentText(parsed.text, parsed.fileName);
         }
       } catch (err) {
@@ -1024,7 +1025,7 @@ export function App() {
         nodeCount={nodes.length}
       />
 
-      {/* Document Upload, RAG Knowledge Base & Personal LLM Trainer Modal */}
+      {/* Document Upload & AI RAG Workspace Modal */}
       <KnowledgeBaseModal
         isOpen={isKnowledgeBaseOpen}
         onClose={() => setIsKnowledgeBaseOpen(false)}

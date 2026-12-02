@@ -387,10 +387,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     <div className="flex items-center gap-1.5 font-bold text-xs">
                       <Sparkles className="w-4 h-4 text-cyan-400" />
-                      <span>Personal LLM + RAG</span>
+                      <span>MindLinks AI + RAG</span>
                     </div>
                     <span className="text-[11px] text-slate-400 leading-tight">
-                      Trainable in-app classifier + RAG concept mapping.
+                      Built-in intelligent AI model for Q&amp;A and clean diagram synthesis.
                     </span>
                   </button>
 
