@@ -331,38 +331,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <div className="fixed -top-40 right-10 w-[440px] h-[440px] rounded-full bg-cyan-500/12 blur-[110px] pointer-events-none" />
       <div className="fixed top-1/3 -left-32 w-[420px] h-[420px] rounded-full bg-indigo-600/14 blur-[110px] pointer-events-none" />
 
-      {/* Top Navigation Bar */}
+      {/* Top Navigation Bar — Kept unchanged */}
       <header className="sticky top-0 z-30 h-22 px-4 sm:px-8 lg:px-12 bg-slate-950/90 backdrop-blur-xl border-b border-slate-800/80 flex items-center justify-between gap-4 shrink-0">
         <BrandLogo size={56} animated={false} withText={true} />
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           {isSignedIn && onContinueWorkspace ? (
             <button
               type="button"
               onClick={onContinueWorkspace}
-              className="group relative h-10 px-5 rounded-full bg-gradient-to-r from-cyan-500/90 via-indigo-500/95 to-indigo-600/95 hover:from-cyan-400 hover:to-indigo-500 text-white font-display text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 ring-1 ring-white/15 hover:ring-cyan-300/60 shadow-[0_0_24px_-6px_rgba(56,189,248,0.55),inset_0_1px_0_rgba(255,255,255,0.25)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500/95 via-sky-500/95 to-indigo-600/95 hover:from-cyan-400 hover:to-indigo-500 text-white font-display text-[13px] font-semibold tracking-[0.015em] flex items-center gap-2 border border-cyan-300/30 shadow-[0_0_20px_-5px_rgba(6,182,212,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-px transition-all duration-200"
             >
               <span>Open Workspace</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           ) : (
             <>
               <button
                 type="button"
                 onClick={onLoginClick}
-                className="group h-10 px-5 rounded-full bg-white/[0.03] hover:bg-white/[0.08] border border-slate-700/80 hover:border-cyan-400/50 text-slate-200 hover:text-white font-display text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-slate-900/75 hover:bg-slate-800/90 border border-slate-700/85 hover:border-cyan-400/50 text-slate-200 hover:text-white font-display text-[13px] font-semibold tracking-[0.015em] flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200"
               >
-                <LogIn className="w-3.5 h-3.5 text-cyan-400 group-hover:translate-x-0.5 transition-transform duration-300" />
+                <LogIn className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Login</span>
               </button>
               <button
                 type="button"
                 onClick={onGetStartedClick}
-                className="group relative h-10 px-5 sm:px-6 rounded-full bg-gradient-to-r from-cyan-500/90 via-indigo-500/95 to-indigo-600/95 hover:from-cyan-400 hover:via-indigo-500 hover:to-indigo-500 text-white font-display text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 ring-1 ring-white/20 hover:ring-cyan-300/70 shadow-[0_0_26px_-5px_rgba(56,189,248,0.6),inset_0_1px_0_rgba(255,255,255,0.3)] hover:shadow-[0_0_34px_-4px_rgba(56,189,248,0.8),inset_0_1px_0_rgba(255,255,255,0.38)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 overflow-hidden cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500/95 via-sky-500/95 to-indigo-600/95 hover:from-cyan-400 hover:to-indigo-500 text-white font-display text-[13px] font-semibold tracking-[0.015em] flex items-center gap-2 border border-cyan-300/30 shadow-[0_0_22px_-5px_rgba(56,189,248,0.5),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-px transition-all duration-200"
               >
-                <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out" />
-                <UserPlus className="relative w-3.5 h-3.5 text-cyan-100 group-hover:scale-110 transition-transform duration-300" />
-                <span className="relative">Get Started</span>
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Get Started</span>
               </button>
             </>
           )}

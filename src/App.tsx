@@ -127,10 +127,6 @@ export function App() {
       if (saved.gridStyle) {
         setGridStyle(saved.gridStyle);
       }
-      toastService.info(
-        'Session Restored',
-        `Recovered ${saved.nodes.length} nodes from previous lecture.`
-      );
     }
   }, []);
 
