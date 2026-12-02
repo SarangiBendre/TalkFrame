@@ -722,7 +722,9 @@ export class PersonalMindLinksLLM {
     );
     if (verbMatch) {
       const subj = this.formatConceptLabel(verbMatch[1]);
-      const obj = this.formatConceptLabel(verbMatch[2].split(/\s+(?:and|with|using)\s+/i)[0]);
+      const obj = this.formatConceptLabel(
+        verbMatch[2].split(/\s+(?:and|with|using|by|in|for|across|within|through|via)\s+/i)[0]
+      );
       if (subj && obj && subj.toLowerCase() !== obj.toLowerCase()) {
         const isCausal = predictedIntent === 'cause-effect';
         return this.createBinaryPair(
@@ -1372,8 +1374,8 @@ export class PersonalMindLinksLLM {
       current = { paragraphs: [], bullets: [] };
     };
 
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
       if (!line) {
         flushPara();
         continue;
@@ -1399,6 +1401,24 @@ export class PersonalMindLinksLLM {
       if (bulletMatch) {
         flushPara();
         current.bullets.push(bulletMatch[1].trim());
+        continue;
+      }
+
+      // Recognize plain-text section title lines (e.g. from PDF/DOCX/clipboard) sitting right above a body paragraph
+      const nextLine = (lines[i + 1] || '').trim();
+      const wordCount = line.split(/\s+/).length;
+      const looksLikePlainHeading =
+        paraBuffer.length === 0 &&
+        line.length >= 3 &&
+        line.length <= 52 &&
+        wordCount <= 6 &&
+        !/[.!?,;]$/.test(line) &&
+        /^[A-Z0-9]/.test(line) &&
+        nextLine.length > line.length + 12;
+
+      if (looksLikePlainHeading) {
+        flushBlock();
+        current.heading = line.replace(/:$/, '').trim();
         continue;
       }
 

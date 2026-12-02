@@ -140,7 +140,10 @@ export class DocumentParserService {
       }))
       .filter((s) => s.content.length > 0);
 
-    const combinedText = cleanSections.map((s) => `${s.title}\n${s.content}`).join('\n\n').trim();
+    const combinedText = cleanSections
+      .map((s) => (s.title && !s.content.startsWith('#') ? `## ${s.title}\n${s.content}` : s.content))
+      .join('\n\n')
+      .trim();
     const wordCount = combinedText ? combinedText.split(/\s+/).filter(Boolean).length : 0;
 
     if (!combinedText || wordCount < 2) {
