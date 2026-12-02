@@ -163,5 +163,11 @@ describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
       expect(screen.getByText(/rag-pipeline\.md/i)).toBeTruthy();
     });
     expect(onGenerateFromText).not.toHaveBeenCalled();
+
+    const vizRagBtn = screen.getByRole('button', { name: /Visualize RAG Answer/i });
+    fireEvent.click(vizRagBtn);
+    expect(onGenerateFromText).toHaveBeenCalledTimes(1);
+    expect(onGenerateFromText.mock.calls[0][0]).not.toContain('How does the pipeline work?');
+    expect(onGenerateFromText.mock.calls[0][0]).toContain('TF-IDF pipeline');
   });
 });
