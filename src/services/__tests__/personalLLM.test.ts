@@ -103,6 +103,48 @@ describe('PersonalMindLinksLLM (Training, Visualization & RAG Negative/Positive 
       const trained = personalLLM.trainOnRagDocuments();
       expect(trained.addedCount).toBeGreaterThanOrEqual(1);
     });
+
+    it('produces crisp non-noisy concept nodes for multi-sentence pipelines, comparisons, and standalone docs', () => {
+      const sampleDoc = [
+        '# Retrieval-Augmented Generation Architecture',
+        '',
+        '## Pipeline Stages',
+        'First, the document parser ingests PDF, Word, and PowerPoint files cleanly. Then, the semantic chunker splits sections into overlapping paragraphs. Next, the TF-IDF vector indexer embeds chunks locally in the browser. Finally, the Personal MindLinks LLM retrieves top matches and generates visual concept maps.',
+        '',
+        '## Model Comparison',
+        'Compare Cloud Gemini vs Personal MindLinks LLM: Cloud Gemini requires an API key, whereas Personal MindLinks LLM runs locally with zero latency and supports live incremental training.',
+      ].join('\n');
+
+      const unrelatedBoard = [
+        {
+          id: 'root-unrelated',
+          label: 'Cloud Computing',
+          type: 'root' as const,
+          depth: 0,
+          createdAt: 1,
+        },
+      ];
+
+      const viz = personalLLM.generateVisualization(sampleDoc, unrelatedBoard, [], {
+        standalone: true,
+        queryHint: 'ai-rag-demo.md',
+      });
+
+      const labels = viz.nodes.map((n) => n.label);
+      expect(labels.some((l) => /Document Parser/i.test(l))).toBe(true);
+      expect(labels.some((l) => /Semantic Chunker/i.test(l))).toBe(true);
+      expect(labels.some((l) => /TF-IDF Vector Indexer/i.test(l))).toBe(true);
+      expect(labels.some((l) => /Cloud Gemini/i.test(l))).toBe(true);
+
+      // Must NOT contain noisy verb/transition bigrams or mid-sentence ellipses
+      for (const lbl of labels) {
+        expect(lbl).not.toMatch(/^(First|Then|Next|Finally|Splits|How)\b/i);
+        expect(lbl).not.toContain('...');
+      }
+
+      // Standalone upload must NOT attach edges onto unrelated existing root "Cloud Computing"
+      expect(viz.edges.some((e) => e.source === 'root-unrelated')).toBe(false);
+    });
   });
 
   describe('Negative Edge Cases & Defensive Constraints', () => {

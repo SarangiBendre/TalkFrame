@@ -33,6 +33,36 @@ const STOP_WORDS = new Set([
   'what', 'who', 'very', 'just', 'also', 'well', 'now', 'here', 'there',
 ]);
 
+// Extended stop/noise list used specifically when synthesizing clean concept node labels
+const CONCEPT_NOISE_WORDS = new Set([
+  ...STOP_WORDS,
+  'first', 'firstly', 'second', 'secondly', 'third', 'thirdly', 'next', 'finally',
+  'initially', 'subsequently', 'meanwhile', 'afterwards', 'moreover', 'additionally',
+  'furthermore', 'therefore', 'however', 'instead', 'otherwise', 'namely', 'whereas',
+  'while', 'how', 'why', 'when', 'where', 'whom', 'whose', 'explain', 'describe',
+  'compare', 'comparing', 'contrast', 'show', 'tell', 'give', 'using', 'based',
+  'cleanly', 'locally', 'typically', 'usually', 'significantly', 'overall', 'top',
+  'matches', 'matching', 'uploaded', 'browser', 'live',
+  // Common connective verbs that ruin noun-phrase bigrams when not structural
+  'ingest', 'ingests', 'split', 'splits', 'embed', 'embeds', 'retrieve', 'retrieves',
+  'generate', 'generates', 'require', 'requires', 'use', 'uses', 'provide', 'provides',
+  'support', 'supports', 'improve', 'improves', 'reduce', 'reduces', 'enable', 'enables',
+  'create', 'creates', 'make', 'makes', 'run', 'runs', 'work', 'works', 'handle', 'handles',
+  'perform', 'performs', 'help', 'helps', 'serve', 'serves', 'act', 'acts', 'mean', 'means',
+  'refer', 'refers', 'represent', 'represents', 'contain', 'contains', 'include', 'includes',
+  'comprise', 'comprises', 'consist', 'consists', 'divide', 'divided', 'break', 'broken',
+  'ground', 'grounding', 'connect', 'connects', 'produce', 'produces', 'store', 'stores',
+  'process', 'processes', 'validate', 'validates', 'monitor', 'monitors', 'allow', 'allows',
+  'need', 'needs', 'synthesize', 'synthesizes', 'build', 'builds', 'step', 'stage', 'stages',
+]);
+
+interface DocumentBlock {
+  heading?: string;
+  isTopTitle?: boolean;
+  paragraphs: string[];
+  bullets: string[];
+}
+
 const BUILTIN_TRAINING_CORPUS: TrainingSample[] = [
   // Hierarchy / Taxonomy (12)
   { intent: 'hierarchy', source: 'builtin', text: 'There are 3 main layers of web architecture: presentation, application, and data layer' },
@@ -364,7 +394,7 @@ export class PersonalMindLinksLLM {
     inputText: string,
     existingNodes: ConceptNode[],
     existingEdges: ConceptEdge[],
-    options: { useRag?: boolean; queryHint?: string } = {}
+    options: { useRag?: boolean; queryHint?: string; standalone?: boolean } = {}
   ): ExtractionResult {
     const trimmed = (inputText || '').trim();
     if (!trimmed || trimmed.length < 3) {
@@ -386,12 +416,12 @@ export class PersonalMindLinksLLM {
     if (useRag && ragService.getDocuments().length > 0 && trimmed.length < 180) {
       const ragLookup = ragService.buildRagContextText(options.queryHint || trimmed, 4);
       if (ragLookup.contextText.trim()) {
-        workingText = `${trimmed}\n${ragLookup.contextText}`;
+        workingText = options.standalone ? ragLookup.contextText : `${trimmed}\n${ragLookup.contextText}`;
         ragSources = ragLookup.sources;
       }
     }
 
-    const segments = this.decomposeDocumentSegments(workingText);
+    const blocks = this.decomposeDocumentBlocks(workingText);
     const mergedNodes: ConceptNode[] = [];
     const mergedEdges: ConceptEdge[] = [];
     const matchedPhrases: string[] = [];
@@ -401,105 +431,170 @@ export class PersonalMindLinksLLM {
     let dominantPattern: ExtractionPattern = 'hierarchy';
     let confidenceSum = 0;
     let patternCount = 0;
-    let sectionRootId: string | null =
-      existingNodes.find((n) => n.type === 'root')?.id || null;
 
-    for (const seg of segments) {
-      if (seg.isHeading) {
-        const headingLabel = this.formatConceptLabel(seg.text);
-        if (!headingLabel) continue;
-        let headingNode = runningNodes.find(
-          (n) => n.label.toLowerCase() === headingLabel.toLowerCase()
-        );
-        if (!headingNode) {
-          const isTopRoot = runningNodes.length === 0 && !sectionRootId;
-          headingNode = {
-            id: `hub-${this.slugify(headingLabel)}-${Date.now()}-${mergedNodes.length}`,
-            label: headingLabel,
-            type: isTopRoot ? 'root' : 'category',
-            depth: isTopRoot ? 0 : 1,
-            createdAt: Date.now() + mergedNodes.length,
-            color: isTopRoot ? '#6366f1' : '#3b82f6',
-          };
-          mergedNodes.push(headingNode);
-          runningNodes.push(headingNode);
+    // Standalone document visualizations establish their own top hub rather than wiring into unrelated board topics
+    let docRootId: string | null = options.standalone
+      ? null
+      : existingNodes.find((n) => n.type === 'root')?.id || null;
 
-          if (!isTopRoot && sectionRootId && sectionRootId !== headingNode.id) {
-            const edge: ConceptEdge = {
-              id: `edge-${sectionRootId}-${headingNode.id}`,
-              source: sectionRootId,
-              target: headingNode.id,
-              relationType: 'parent-child',
-              label: 'covers',
-            };
-            mergedEdges.push(edge);
-            runningEdges.push(edge);
-          }
-          if (isTopRoot) sectionRootId = headingNode.id;
-        }
-        matchedPhrases.push(headingLabel);
-        continue;
-      }
-
-      const prediction = this.predictIntent(seg.text);
-      confidenceSum += prediction.confidence;
-      patternCount++;
-
-      // 1. Try upgraded rule-based structural extractor first
-      let res = nlpExtractor.extract(seg.text, runningNodes, runningEdges);
-
-      // 2. Try Personal LLM definition / architectural relation patterns if rule extractor missed
-      if (res.nodes.length === 0 && res.edges.length === 0) {
-        res = this.extractSemanticRelation(
-          seg.text,
-          prediction.intent,
+    if (options.standalone && !blocks.some((b) => b.isTopTitle) && options.queryHint) {
+      const cleanDocTitle = this.formatConceptLabel(
+        options.queryHint.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[-_]+/g, ' ')
+      );
+      if (cleanDocTitle) {
+        const root = this.ensureTopicNode(
+          cleanDocTitle,
+          'root',
+          0,
+          '#6366f1',
           runningNodes,
-          runningEdges,
-          sectionRootId
+          mergedNodes
         );
-      }
-
-      if (res.nodes.length > 0 || res.edges.length > 0) {
-        if (res.detectedPattern !== 'unknown') {
-          dominantPattern = res.detectedPattern;
-        }
-
-        // Link newly created rootless categories back to active sectionRootId if helpful
-        for (const n of res.nodes) {
-          const dup = runningNodes.find(
-            (ex) => ex.id === n.id || ex.label.toLowerCase() === n.label.toLowerCase()
-          );
-          if (!dup) {
-            mergedNodes.push(n);
-            runningNodes.push(n);
-            if (n.type === 'root' && !sectionRootId) {
-              sectionRootId = n.id;
-            }
-          }
-        }
-
-        for (const e of res.edges) {
-          if (e.source === e.target) continue;
-          const dupEdge = runningEdges.some(
-            (ex) =>
-              (ex.source === e.source && ex.target === e.target) ||
-              (ex.relationType === 'comparison' &&
-                ex.source === e.target &&
-                ex.target === e.source)
-          );
-          if (!dupEdge) {
-            mergedEdges.push(e);
-            runningEdges.push(e);
-          }
-        }
-
-        matchedPhrases.push(...res.matchedPhrases);
+        docRootId = root.id;
+        matchedPhrases.push(cleanDocTitle);
       }
     }
 
-    // Ensure non-empty visualization if meaningful multi-word input had no strict pattern
+    for (const block of blocks) {
+      let sectionAnchorId = docRootId;
+
+      if (block.heading) {
+        const headingLabel = this.formatConceptLabel(block.heading);
+        if (headingLabel) {
+          const isDocRoot = block.isTopTitle || (!docRootId && runningNodes.length === 0);
+          const headingNode = this.ensureTopicNode(
+            headingLabel,
+            isDocRoot ? 'root' : 'category',
+            isDocRoot ? 0 : 1,
+            isDocRoot ? '#6366f1' : '#3b82f6',
+            runningNodes,
+            mergedNodes
+          );
+
+          if (isDocRoot) {
+            docRootId = headingNode.id;
+          } else if (docRootId && docRootId !== headingNode.id) {
+            this.ensureEdge(
+              docRootId,
+              headingNode.id,
+              'parent-child',
+              'covers',
+              false,
+              runningEdges,
+              mergedEdges
+            );
+          }
+
+          sectionAnchorId = headingNode.id;
+          matchedPhrases.push(headingLabel);
+        }
+      }
+
+      // 1. Extract bullet items directly under the active heading
+      for (const bullet of block.bullets.slice(0, 5)) {
+        const bulletConcept = this.condenseClauseToConcept(bullet);
+        if (!bulletConcept) continue;
+        const bulletNode = this.ensureTopicNode(
+          bulletConcept,
+          'entity',
+          sectionAnchorId ? 2 : 1,
+          '#38bdf8',
+          runningNodes,
+          mergedNodes
+        );
+        if (sectionAnchorId && sectionAnchorId !== bulletNode.id) {
+          this.ensureEdge(
+            sectionAnchorId,
+            bulletNode.id,
+            'parent-child',
+            'includes',
+            false,
+            runningEdges,
+            mergedEdges
+          );
+        }
+        matchedPhrases.push(bulletConcept);
+      }
+
+      // 2. Process paragraph blocks holistically first (for multi-sentence sequences & contrasts)
+      for (const paragraph of block.paragraphs) {
+        const paraPrediction = this.predictIntent(paragraph);
+        confidenceSum += paraPrediction.confidence;
+        patternCount++;
+
+        const paraSeq = this.tryExtractParagraphSequence(
+          paragraph,
+          runningNodes,
+          runningEdges,
+          sectionAnchorId
+        );
+        if (paraSeq) {
+          dominantPattern = 'sequence';
+          this.mergeExtractionInto(
+            paraSeq,
+            runningNodes,
+            runningEdges,
+            mergedNodes,
+            mergedEdges,
+            matchedPhrases,
+            sectionAnchorId
+          );
+          continue;
+        }
+
+        // Otherwise decompose into sentences & run structured relation extractors
+        const sentences = paragraph
+          .split(/(?<=[.!?])\s+/)
+          .map((s) => s.trim())
+          .filter((s) => s.length >= 8);
+
+        for (const sentence of sentences) {
+          const sentPred = this.predictIntent(sentence);
+          confidenceSum += sentPred.confidence;
+          patternCount++;
+
+          let res = this.tryExtractRichComparison(sentence, runningNodes, runningEdges);
+          if (!res) {
+            res = nlpExtractor.extract(sentence, runningNodes, runningEdges, {
+              allowFallback: false,
+            });
+          }
+
+          // Suppress sloppy single-node/long-label fallbacks from rule extractor and use Personal LLM condenser instead
+          if (res.nodes.length === 0 && res.edges.length === 0) {
+            res = this.extractSemanticRelation(
+              sentence,
+              sentPred.intent,
+              runningNodes,
+              runningEdges,
+              sectionAnchorId
+            );
+          }
+
+          if (res.nodes.length > 0 || res.edges.length > 0) {
+            if (res.detectedPattern !== 'unknown') {
+              dominantPattern = res.detectedPattern;
+            }
+            this.mergeExtractionInto(
+              res,
+              runningNodes,
+              runningEdges,
+              mergedNodes,
+              mergedEdges,
+              matchedPhrases,
+              sectionAnchorId
+            );
+            if (!docRootId) {
+              docRootId = runningNodes.find((n) => n.type === 'root')?.id || null;
+            }
+          }
+        }
+      }
+    }
+
+    // Fallback when structured rules returned nothing: high-signal noun cluster
     if (mergedNodes.length === 0 && mergedEdges.length === 0) {
-      const keywordRes = this.extractTopConceptCluster(workingText, runningNodes, sectionRootId);
+      const keywordRes = this.extractTopConceptCluster(workingText, runningNodes, docRootId);
       mergedNodes.push(...keywordRes.nodes);
       mergedEdges.push(...keywordRes.edges);
       matchedPhrases.push(...keywordRes.matchedPhrases);
@@ -509,13 +604,13 @@ export class PersonalMindLinksLLM {
     }
 
     const avgConfidence =
-      patternCount > 0 ? Number((confidenceSum / patternCount).toFixed(2)) : 0.72;
+      patternCount > 0 ? Number((confidenceSum / patternCount).toFixed(2)) : 0.78;
 
     return {
       nodes: mergedNodes,
       edges: mergedEdges,
       detectedPattern: mergedNodes.length > 0 || mergedEdges.length > 0 ? dominantPattern : 'unknown',
-      matchedPhrases: Array.from(new Set(matchedPhrases)).slice(0, 12),
+      matchedPhrases: Array.from(new Set(matchedPhrases)).slice(0, 14),
       confidence: avgConfidence,
       ragSources: ragSources.length > 0 ? ragSources : undefined,
       explanation:
@@ -583,7 +678,7 @@ export class PersonalMindLinksLLM {
       )}% match): ${snippet}`;
     });
 
-    const combinedForGraph = hits.map((h) => h.chunk.text).join(' ');
+    const combinedForGraph = hits.map((h) => h.chunk.text).join('\n\n');
 
     return {
       answer: `Based on your uploaded knowledge sources:\n\n${bullets.join('\n\n')}`,
@@ -648,10 +743,14 @@ export class PersonalMindLinksLLM {
     const colonMatch = sentence.match(/^([\w\s-]{2,40}):\s+(.+)$/);
     if (colonMatch) {
       const rootLabel = this.formatConceptLabel(colonMatch[1]);
-      const parts = colonMatch[2]
-        .split(/,\s*(?:and\s+)?|\s+and\s+|\s*;\s*/i)
-        .map((p) => this.formatConceptLabel(p))
-        .filter((p): p is string => Boolean(p));
+      const rawBody = colonMatch[2].trim();
+      const isEnumList = rawBody.split(/,\s*(?:and\s+)?|\s*;\s*/).length >= 2 && rawBody.length < 110;
+      const parts = (isEnumList
+        ? rawBody
+            .split(/,\s*(?:and\s+)?|\s+and\s+|\s*;\s*/i)
+            .map((p) => this.formatConceptLabel(p))
+        : this.extractKeyTerms(rawBody, 3).map((t) => this.formatConceptLabel(t))
+      ).filter((p): p is string => Boolean(p));
 
       if (rootLabel && parts.length >= 1) {
         const nodes: ConceptNode[] = [];
@@ -768,10 +867,7 @@ export class PersonalMindLinksLLM {
     remainingTerms.slice(0, 3).forEach((term, idx) => {
       const label = this.formatConceptLabel(term);
       if (!label) return;
-      const alreadyExists = [...existingNodes, ...newNodes].some(
-        (n) => n.label.toLowerCase() === label.toLowerCase()
-      );
-      if (alreadyExists) return;
+      if (this.hasConceptOverlap(label, [...existingNodes, ...newNodes])) return;
 
       const child: ConceptNode = {
         id: `concept-${this.slugify(label)}-${baseTime + idx + 1}`,
@@ -869,74 +965,504 @@ export class PersonalMindLinksLLM {
     };
   }
 
-  private decomposeDocumentSegments(
-    rawText: string
-  ): Array<{ isHeading: boolean; text: string }> {
+  private ensureTopicNode(
+    label: string,
+    type: ConceptNode['type'],
+    depth: number,
+    color: string,
+    runningNodes: ConceptNode[],
+    mergedNodes: ConceptNode[]
+  ): ConceptNode {
+    const existing = runningNodes.find(
+      (n) => n.label.toLowerCase() === label.toLowerCase()
+    );
+    if (existing) return existing;
+
+    const node: ConceptNode = {
+      id: `node-${this.slugify(label)}-${Date.now()}-${mergedNodes.length}`,
+      label,
+      type,
+      depth,
+      createdAt: Date.now() + mergedNodes.length,
+      color,
+    };
+    mergedNodes.push(node);
+    runningNodes.push(node);
+    return node;
+  }
+
+  private ensureEdge(
+    source: string,
+    target: string,
+    relationType: ConceptEdge['relationType'],
+    label: string,
+    animated: boolean,
+    runningEdges: ConceptEdge[],
+    mergedEdges: ConceptEdge[]
+  ): void {
+    if (!source || !target || source === target) return;
+    const exists = runningEdges.some(
+      (e) =>
+        (e.source === source && e.target === target) ||
+        (relationType === 'comparison' && e.source === target && e.target === source)
+    );
+    if (exists) return;
+
+    const edge: ConceptEdge = {
+      id: `edge-${source}-${target}`,
+      source,
+      target,
+      relationType,
+      label,
+      ...(animated ? { animated: true } : {}),
+    };
+    mergedEdges.push(edge);
+    runningEdges.push(edge);
+  }
+
+  private mergeExtractionInto(
+    res: ExtractionResult,
+    runningNodes: ConceptNode[],
+    runningEdges: ConceptEdge[],
+    mergedNodes: ConceptNode[],
+    mergedEdges: ConceptEdge[],
+    matchedPhrases: string[],
+    sectionAnchorId: string | null
+  ): void {
+    const idMap = new Map<string, string>();
+    let firstCreatedId: string | null = null;
+
+    for (const n of res.nodes) {
+      const dup = runningNodes.find(
+        (ex) =>
+          ex.id === n.id ||
+          ex.label.toLowerCase() === n.label.toLowerCase() ||
+          this.hasConceptOverlap(n.label, [ex])
+      );
+      if (dup) {
+        idMap.set(n.id, dup.id);
+      } else {
+        mergedNodes.push(n);
+        runningNodes.push(n);
+        idMap.set(n.id, n.id);
+        if (!firstCreatedId) firstCreatedId = n.id;
+      }
+    }
+
+    for (const e of res.edges) {
+      const src = idMap.get(e.source) || e.source;
+      const tgt = idMap.get(e.target) || e.target;
+      this.ensureEdge(src, tgt, e.relationType, e.label || '', Boolean(e.animated), runningEdges, mergedEdges);
+    }
+
+    // Link rootless newly created subtree to the active section heading
+    if (sectionAnchorId && firstCreatedId && sectionAnchorId !== firstCreatedId) {
+      const hasInbound = [...runningEdges].some((e) => e.target === firstCreatedId);
+      if (!hasInbound) {
+        this.ensureEdge(
+          sectionAnchorId,
+          firstCreatedId,
+          'parent-child',
+          'details',
+          false,
+          runningEdges,
+          mergedEdges
+        );
+      }
+    }
+
+    matchedPhrases.push(...res.matchedPhrases);
+  }
+
+  /**
+   * Detects sequential workflows spanning multiple sentences in a paragraph
+   * (e.g. "First, X ingests Y. Then, Z splits... Next... Finally...")
+   */
+  private tryExtractParagraphSequence(
+    paragraph: string,
+    runningNodes: ConceptNode[],
+    _runningEdges: ConceptEdge[],
+    sectionAnchorId: string | null
+  ): ExtractionResult | null {
+    const markerRegex = /\b(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|initially|then|next|after that|subsequently|finally|step\s*\d+)\b/gi;
+    const matches = paragraph.match(markerRegex);
+    if (!matches || matches.length < 2) return null;
+
+    const prefixMatch = paragraph.match(/^([A-Za-z0-9\s-]{2,36}):\s+(?=(?:first|step\s*\d+|initially)\b)/i);
+    const seqAnchorLabel = prefixMatch ? this.formatConceptLabel(prefixMatch[1]) : null;
+    const seqBody = prefixMatch ? paragraph.slice(prefixMatch[0].length).trim() : paragraph;
+
+    const rawParts = seqBody.split(
+      /(?:^|[.!?;]\s+|\s*,\s*(?:and\s+)?|\s+and\s+)\b(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|initially|then|next|after that|subsequently|finally|step\s*\d+:?)\b[,:\s]*/i
+    );
+
+    const stepLabels: string[] = [];
+    for (const part of rawParts) {
+      const condensed = this.condenseStepClause(part);
+      if (condensed && !stepLabels.some((s) => s.toLowerCase() === condensed.toLowerCase())) {
+        stepLabels.push(condensed);
+      }
+    }
+
+    if (stepLabels.length < 2) return null;
+
+    const nodes: ConceptNode[] = [];
+    const edges: ConceptEdge[] = [];
+    const ts = Date.now();
+    let effectiveAnchorId = sectionAnchorId;
+
+    if (!effectiveAnchorId && seqAnchorLabel) {
+      const existingAnchor = runningNodes.find(
+        (n) => n.label.toLowerCase() === seqAnchorLabel.toLowerCase()
+      );
+      if (existingAnchor) {
+        effectiveAnchorId = existingAnchor.id;
+      } else {
+        const anchorNode: ConceptNode = {
+          id: `hub-${this.slugify(seqAnchorLabel)}-${ts}`,
+          label: seqAnchorLabel,
+          type: runningNodes.length === 0 ? 'root' : 'category',
+          depth: runningNodes.length === 0 ? 0 : 1,
+          createdAt: ts,
+          color: '#3b82f6',
+        };
+        nodes.push(anchorNode);
+        effectiveAnchorId = anchorNode.id;
+      }
+    }
+
+    let prevId: string | null = null;
+
+    stepLabels.slice(0, 6).forEach((label, idx) => {
+      const existing = runningNodes.find((n) => n.label.toLowerCase() === label.toLowerCase());
+      const nodeId = existing?.id || `seq-${this.slugify(label)}-${ts}-${idx + 1}`;
+      if (!existing) {
+        nodes.push({
+          id: nodeId,
+          label,
+          type: 'step',
+          depth: (effectiveAnchorId ? 2 : 1) + idx,
+          createdAt: ts + idx + 1,
+          color: '#10b981',
+          metadata: { stepNumber: idx + 1 },
+        });
+      }
+
+      if (prevId && prevId !== nodeId) {
+        edges.push({
+          id: `edge-${prevId}-${nodeId}`,
+          source: prevId,
+          target: nodeId,
+          relationType: 'sequence',
+          label: `Step ${idx + 1}`,
+          animated: true,
+        });
+      } else if (!prevId && effectiveAnchorId && effectiveAnchorId !== nodeId) {
+        edges.push({
+          id: `edge-${effectiveAnchorId}-${nodeId}`,
+          source: effectiveAnchorId,
+          target: nodeId,
+          relationType: 'sequence',
+          label: 'starts',
+          animated: true,
+        });
+      }
+
+      prevId = nodeId;
+    });
+
+    if (nodes.length === 0 && edges.length === 0) return null;
+
+    return {
+      nodes,
+      edges,
+      detectedPattern: 'sequence',
+      matchedPhrases: stepLabels,
+      explanation: `Extracted ${stepLabels.length}-step sequential pipeline cleanly.`,
+    };
+  }
+
+  /**
+   * Handles rich comparison sentences like:
+   * "Compare A vs B: A requires X, whereas B runs Y."
+   */
+  private tryExtractRichComparison(
+    sentence: string,
+    runningNodes: ConceptNode[],
+    _runningEdges: ConceptEdge[]
+  ): ExtractionResult | null {
+    const cleanSent = sentence.replace(/^(?:compare|comparing|contrast(?: between)?)\s+/i, '').trim();
+    const colonParts = cleanSent.split(/:\s+/);
+    const header = colonParts[0];
+    const detail = colonParts.slice(1).join(': ').trim();
+
+    const vsMatch = header.match(/^([\w\s.-]{2,45}?)\s+(?:vs\.?|versus|and)\s+([\w\s.-]{2,45}?)$/i);
+    if (!vsMatch) return null;
+
+    const entityA = this.formatConceptLabel(vsMatch[1]);
+    const entityB = this.formatConceptLabel(vsMatch[2]);
+    if (!entityA || !entityB || entityA.toLowerCase() === entityB.toLowerCase()) return null;
+
+    const nodes: ConceptNode[] = [];
+    const edges: ConceptEdge[] = [];
+    const ts = Date.now();
+
+    const nodeA = runningNodes.find((n) => n.label.toLowerCase() === entityA.toLowerCase()) || {
+      id: `comp-${this.slugify(entityA)}-${ts}`,
+      label: entityA,
+      type: 'comparison' as const,
+      depth: 1,
+      createdAt: ts,
+      color: '#06b6d4',
+    };
+    if (!runningNodes.some((n) => n.id === nodeA.id)) nodes.push(nodeA);
+
+    const nodeB = runningNodes.find((n) => n.label.toLowerCase() === entityB.toLowerCase()) || {
+      id: `comp-${this.slugify(entityB)}-${ts + 1}`,
+      label: entityB,
+      type: 'comparison' as const,
+      depth: 1,
+      createdAt: ts + 1,
+      color: '#f97316',
+    };
+    if (!runningNodes.some((n) => n.id === nodeB.id)) nodes.push(nodeB);
+
+    edges.push({
+      id: `edge-${nodeA.id}-${nodeB.id}`,
+      source: nodeA.id,
+      target: nodeB.id,
+      relationType: 'comparison',
+      label: 'vs',
+      animated: true,
+    });
+
+    if (detail) {
+      const halves = detail.split(/\b(?:whereas|while|on the other hand)\b[,:]?\s*/i);
+      if (halves[0]) {
+        const traitA = this.condenseClauseToConcept(halves[0], entityA);
+        if (traitA) {
+          const traitNodeA: ConceptNode = {
+            id: `trait-${this.slugify(traitA)}-${ts + 2}`,
+            label: traitA,
+            type: 'property',
+            depth: 2,
+            createdAt: ts + 2,
+            color: '#38bdf8',
+          };
+          nodes.push(traitNodeA);
+          edges.push({
+            id: `edge-${nodeA.id}-${traitNodeA.id}`,
+            source: nodeA.id,
+            target: traitNodeA.id,
+            relationType: 'attribute',
+            label: 'trait',
+          });
+        }
+      }
+      if (halves[1]) {
+        const traitB = this.condenseClauseToConcept(halves[1], entityB);
+        if (traitB) {
+          const traitNodeB: ConceptNode = {
+            id: `trait-${this.slugify(traitB)}-${ts + 3}`,
+            label: traitB,
+            type: 'property',
+            depth: 2,
+            createdAt: ts + 3,
+            color: '#fb923c',
+          };
+          nodes.push(traitNodeB);
+          edges.push({
+            id: `edge-${nodeB.id}-${traitNodeB.id}`,
+            source: nodeB.id,
+            target: traitNodeB.id,
+            relationType: 'attribute',
+            label: 'trait',
+          });
+        }
+      }
+    }
+
+    return {
+      nodes,
+      edges,
+      detectedPattern: 'comparison',
+      matchedPhrases: [entityA, entityB],
+      explanation: `Extracted comparison between ${entityA} and ${entityB}.`,
+    };
+  }
+
+  /**
+   * Condenses a sequence step clause into a crisp 2-4 word module/action label
+   * without leading discourse markers, trailing prepositional fluff, or '...' truncation.
+   */
+  private condenseStepClause(raw: string): string | null {
+    let text = raw
+      .replace(/^[,:;\s]+|[,.;:\s]+$/g, '')
+      .replace(/^(?:we|you|they|it|the system|our system)\s+(?:can\s+|must\s+|need to\s+|will\s+)?/i, '')
+      .trim();
+    if (!text || text.length < 4) return null;
+
+    // Trim trailing prepositional / manner fluff
+    text = text
+      .replace(/\s+\b(?:cleanly|locally|automatically|dynamically|directly|quickly|efficiently)\b$/i, '')
+      .replace(/\s+\b(?:in|inside|across|through|within|on)\s+the\s+[\w\s-]+$/i, '')
+      .replace(/\s+\b(?:into|to|for)\s+(?:overlapping|better|more|visual|concept)\s+[\w\s-]+$/i, '')
+      .trim();
+
+    // If "<Module Noun> <verb> <object>", keep concise "<Module Noun>" (or "<Verb> <HeadNoun>" if subject omitted)
+    const subjVerbMatch = text.match(
+      /^(?:the|a|an)?\s*([\w\s&-]{3,32}?)\s+(?:ingests?|parses?|extracts?|splits?|chunks?|embeds?|indexes?|retrieves?|generates?|synthesizes?|validates?|evaluates?|compiles?|transforms?|collects?|cleans?|trains?|deploys?|emits?|aligns?|writes?)\s+(.+)$/i
+    );
+    if (subjVerbMatch) {
+      const subj = subjVerbMatch[1].trim();
+      const obj = subjVerbMatch[2].trim();
+      const subjWords = subj.split(/\s+/);
+      if (subjWords.length >= 2) {
+        return this.formatConceptLabel(subj);
+      }
+      const verb = text.slice(subjVerbMatch[1].length).trim().split(/\s+/)[0];
+      return this.formatConceptLabel(`${subj} ${verb} ${obj.split(/\s+/).slice(0, 2).join(' ')}`);
+    }
+
+    return this.formatConceptLabel(text);
+  }
+
+  /**
+   * Condenses a descriptive clause into a crisp 2-4 word noun phrase concept.
+   */
+  private condenseClauseToConcept(raw: string, stripSubject?: string): string | null {
+    let text = raw.replace(/[,.;:!?]+$/g, '').trim();
+    if (stripSubject) {
+      const escaped = stripSubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      text = text.replace(new RegExp(`^${escaped}\\s+`, 'i'), '').trim();
+    }
+    text = text
+      .replace(/^(?:it|they|this|that)\s+/i, '')
+      .replace(/^(?:requires?|uses?|runs?|supports?|provides?|offers?|enables?|improves?|has)\s+/i, (m) => {
+        // Keep "Requires" for clarity on short predicates like "Requires API Key"
+        return /requires?/i.test(m) ? 'Requires ' : '';
+      })
+      .trim();
+
+    const terms = this.extractKeyTerms(text, 2);
+    if (terms.length > 0) {
+      return this.formatConceptLabel(terms[0]);
+    }
+    return this.formatConceptLabel(text);
+  }
+
+  private decomposeDocumentBlocks(rawText: string): DocumentBlock[] {
     const lines = rawText.split(/\r?\n/);
-    const out: Array<{ isHeading: boolean; text: string }> = [];
+    const blocks: DocumentBlock[] = [];
+    let current: DocumentBlock = { paragraphs: [], bullets: [] };
+    let paraBuffer: string[] = [];
+
+    const flushPara = () => {
+      if (paraBuffer.length > 0) {
+        current.paragraphs.push(paraBuffer.join(' '));
+        paraBuffer = [];
+      }
+    };
+
+    const flushBlock = () => {
+      flushPara();
+      if (current.heading || current.paragraphs.length > 0 || current.bullets.length > 0) {
+        blocks.push(current);
+      }
+      current = { paragraphs: [], bullets: [] };
+    };
 
     for (const rawLine of lines) {
       const line = rawLine.trim();
-      if (!line) continue;
+      if (!line) {
+        flushPara();
+        continue;
+      }
 
-      const mdHeading = line.match(/^#{1,3}\s+(.+)$/);
+      const mdHeading = line.match(/^(#{1,3})\s+(.+)$/);
       const pageSlideHeading = line.match(/^(?:Slide|Page|Section)\s+\d+\s*:?\s*(.*)$/i);
 
-      if (mdHeading && mdHeading[1].trim().length >= 3) {
-        out.push({ isHeading: true, text: mdHeading[1].trim() });
+      if (mdHeading && mdHeading[2].trim().length >= 3) {
+        flushBlock();
+        current.heading = mdHeading[2].trim();
+        current.isTopTitle = mdHeading[1].length === 1;
         continue;
       }
 
-      if (pageSlideHeading && pageSlideHeading[1].trim().length >= 3 && line.length < 70) {
-        out.push({ isHeading: true, text: pageSlideHeading[1].trim() });
+      if (pageSlideHeading && pageSlideHeading[1].trim().length >= 3 && line.length < 75) {
+        flushBlock();
+        current.heading = pageSlideHeading[1].trim();
         continue;
       }
 
-      // Clean bullet markers before sentence splitting
-      const strippedBullet = line.replace(/^[-*•\u2022]\s+/, '').trim();
-      const sentences = strippedBullet
-        .split(/(?<=[.!?])\s+/)
-        .map((s) => s.trim())
-        .filter((s) => s.length >= 6);
-
-      for (const s of sentences) {
-        out.push({ isHeading: false, text: s });
+      const bulletMatch = line.match(/^(?:[-*•\u2022]|\d+[.)])\s+(.+)$/);
+      if (bulletMatch) {
+        flushPara();
+        current.bullets.push(bulletMatch[1].trim());
+        continue;
       }
+
+      paraBuffer.push(line);
     }
 
-    return out.slice(0, 18); // Cap graph explosion on huge docs to clean readable size
+    flushBlock();
+    return blocks.slice(0, 10);
   }
 
   private extractKeyTerms(text: string, maxTerms = 4): string[] {
-    const words = text
+    // Split text into phrase chunks around noise words/verbs so verbs & transitions never glue onto noun bigrams
+    const rawTokens = text
       .replace(/[^a-zA-Z0-9\s-]/g, ' ')
       .split(/\s+/)
       .map((w) => w.trim())
-      .filter((w) => w.length > 2 && !STOP_WORDS.has(w.toLowerCase()));
+      .filter(Boolean);
 
-    if (words.length === 0) return [];
+    if (rawTokens.length === 0) return [];
 
-    // Score word pairs & distinct strong nouns
-    const counts = new Map<string, number>();
-    for (let i = 0; i < words.length; i++) {
-      const single = words[i];
-      if (!/^\d+$/.test(single)) {
-        counts.set(single, (counts.get(single) || 0) + 1);
-      }
-      if (i + 1 < words.length) {
-        const bigram = `${words[i]} ${words[i + 1]}`;
-        counts.set(bigram, (counts.get(bigram) || 0) + 1.5);
+    const phrases: string[] = [];
+    let run: string[] = [];
+
+    for (const tok of rawTokens) {
+      const lower = tok.toLowerCase();
+      if (tok.length <= 1 || CONCEPT_NOISE_WORDS.has(lower) || /^\d+$/.test(tok)) {
+        if (run.length > 0) {
+          phrases.push(run.slice(0, 3).join(' '));
+          run = [];
+        }
+      } else {
+        run.push(tok);
+        if (run.length >= 3) {
+          phrases.push(run.join(' '));
+          run = [];
+        }
       }
     }
+    if (run.length > 0) {
+      phrases.push(run.slice(0, 3).join(' '));
+    }
 
-    const sorted = Array.from(counts.entries())
+    // Rank multi-word technical noun phrases over isolated single words
+    const scores = new Map<string, number>();
+    for (const phrase of phrases) {
+      const wc = phrase.split(/\s+/).length;
+      const bonus = wc >= 2 ? 2.4 : 1.0;
+      const acronymBonus = /[A-Z]{2,}/.test(phrase) ? 0.6 : 0;
+      scores.set(phrase, (scores.get(phrase) || 0) + bonus + acronymBonus);
+    }
+
+    const sorted = Array.from(scores.entries())
       .sort((a, b) => b[1] - a[1])
-      .map(([term]) => term);
+      .map(([p]) => p);
 
     const chosen: string[] = [];
     for (const candidate of sorted) {
       const lower = candidate.toLowerCase();
-      if (chosen.some((c) => c.toLowerCase().includes(lower) || lower.includes(c.toLowerCase()))) {
+      if (
+        chosen.some((c) => {
+          const cl = c.toLowerCase();
+          return cl === lower || cl.includes(lower) || lower.includes(cl);
+        })
+      ) {
         continue;
       }
       chosen.push(candidate);
@@ -946,19 +1472,51 @@ export class PersonalMindLinksLLM {
     return chosen;
   }
 
+  private hasConceptOverlap(candidateLabel: string, nodes: ConceptNode[]): boolean {
+    const cTokens = candidateLabel
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !CONCEPT_NOISE_WORDS.has(w));
+    if (cTokens.length === 0) return true;
+
+    return nodes.some((n) => {
+      const existingLower = n.label.toLowerCase();
+      const candLower = candidateLabel.toLowerCase();
+      if (existingLower === candLower) return true;
+      const nTokens = existingLower
+        .split(/\s+/)
+        .filter((w) => w.length > 2 && !CONCEPT_NOISE_WORDS.has(w));
+      if (nTokens.length === 0) return false;
+      const shared = cTokens.filter((t) => nTokens.includes(t)).length;
+      return shared >= Math.min(cTokens.length, nTokens.length) && shared >= 1;
+    });
+  }
+
   private formatConceptLabel(raw: string): string | null {
     const cleaned = raw
-      .replace(/^(the|a|an|this|that|these|those|some|many|our|their)\s+/i, '')
+      .replace(/^(the|a|an|this|that|these|those|some|many|our|their|first|then|next|finally)\s+/i, '')
       .replace(/[,.;:!?]+$/g, '')
       .replace(/\s+/g, ' ')
       .trim();
 
     if (!cleaned || cleaned.length < 2) return null;
-    const words = cleaned.split(' ').slice(0, 5);
-    const capitalized = words
-      .map((w) => (w.length > 0 ? w[0].toUpperCase() + w.slice(1) : ''))
+    const words = cleaned
+      .split(' ')
+      .filter((w, idx) => idx > 0 || !CONCEPT_NOISE_WORDS.has(w.toLowerCase()))
+      .slice(0, 4);
+
+    if (words.length === 0) return null;
+
+    const acronyms = new Set(['AI', 'RAG', 'LLM', 'SQL', 'NOSQL', 'TF-IDF', 'API', 'PDF', 'DOCX', 'PPTX', 'CSV', 'JSON', 'REST', 'HTTP', 'HTTPS', 'CPU', 'RAM', 'SSD', 'UDP', 'TCP', 'AST', 'DOM', 'JWT', 'UI', 'NLP', 'ML']);
+    const formatted = words
+      .map((w) => {
+        const upper = w.toUpperCase();
+        if (acronyms.has(upper) || /^[A-Z0-9-]{2,6}$/.test(w)) return upper;
+        return w.length > 0 ? w[0].toUpperCase() + w.slice(1) : '';
+      })
       .join(' ');
-    return capitalized.length > 38 ? `${capitalized.slice(0, 35)}...` : capitalized;
+
+    return formatted.length >= 2 ? formatted : null;
   }
 
   private slugify(str: string): string {

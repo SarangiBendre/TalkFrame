@@ -135,7 +135,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
         replyText = ragReply.answer;
         if (ragReply.visualizableText) {
           actionLabel = 'Visualize RAG Answer';
-          actionPayload = `${q}\n${ragReply.visualizableText}`;
+          actionPayload = ragReply.visualizableText;
         }
         quickPrompts = [
           'How should I speak for best diagrams?',

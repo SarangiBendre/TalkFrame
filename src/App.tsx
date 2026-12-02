@@ -548,7 +548,7 @@ export function App() {
         docText,
         nodesRef.current,
         edgesRef.current,
-        { useRag: true, queryHint: sourceLabel }
+        { useRag: true, queryHint: sourceLabel, standalone: true }
       );
 
       if (result.nodes.length > 0 || result.edges.length > 0) {

@@ -41,11 +41,11 @@ export class LayoutEngine {
    * Intelligently selects the best visual layout given the current node distribution
    */
   private detectBestLayout(nodes: ConceptNode[], _edges: ConceptEdge[]): LayoutMode {
-    const hasSteps = nodes.some((n) => n.type === 'step');
-    if (hasSteps) return 'flowchart';
+    const stepCount = nodes.filter((n) => n.type === 'step').length;
+    if (stepCount >= 2 && stepCount >= nodes.length * 0.45) return 'flowchart';
 
     const compCount = nodes.filter((n) => n.type === 'comparison').length;
-    if (compCount >= 2) return 'comparison';
+    if (compCount >= 2 && compCount >= nodes.length * 0.35) return 'comparison';
 
     return 'tree';
   }

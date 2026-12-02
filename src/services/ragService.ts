@@ -213,7 +213,7 @@ export class RagService {
     results: RagSearchResult[];
   } {
     const results = this.retrieve(query, topK);
-    const contextText = results.map((r) => r.chunk.text).join(' ');
+    const contextText = results.map((r) => r.chunk.text).join('\n\n');
     const sources = Array.from(
       new Set(results.map((r) => `${r.chunk.fileName} (${r.chunk.sectionLabel})`))
     );

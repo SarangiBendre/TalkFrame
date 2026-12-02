@@ -30,7 +30,8 @@ export class NLPExtractor {
   public extract(
     text: string,
     existingNodes: ConceptNode[],
-    existingEdges: ConceptEdge[]
+    existingEdges: ConceptEdge[],
+    options: { allowFallback?: boolean } = {}
   ): ExtractionResult {
     const cleanText = this.sanitizeSpokenText(text);
     if (!cleanText || cleanText.length < 5) {
@@ -61,6 +62,16 @@ export class NLPExtractor {
 
     const definitionRes = this.tryDefinitionPattern(cleanText, existingNodes);
     if (definitionRes) return definitionRes;
+
+    if (options.allowFallback === false) {
+      return {
+        nodes: [],
+        edges: [],
+        detectedPattern: 'unknown',
+        matchedPhrases: [],
+        explanation: 'No strict structural pattern matched.',
+      };
+    }
 
     // Fallback: general entity association or topic sentence
     return this.fallbackTopicExtraction(cleanText, existingNodes);
@@ -312,12 +323,12 @@ export class NLPExtractor {
     existingEdges: ConceptEdge[]
   ): ExtractionResult | null {
     // Pattern A: "[A] vs [B]" or "[A] versus [B]"
-    const vsRegex = /([\w\s-]+?)\s+(?:vs\.?|versus)\s+([\w\s-]+)/i;
+    const vsRegex = /(?:compare\s+|comparing\s+|contrast\s+)?([\w\s-]+?)\s+(?:vs\.?|versus)\s+([\w\s-]+)/i;
     const matchVs = text.match(vsRegex);
 
     if (matchVs) {
-      const entityA = this.capitalizeWords(this.cleanEntityName(matchVs[1]));
-      const entityB = this.capitalizeWords(this.cleanEntityName(matchVs[2].split(/[,.;]|\b(?:where|while|whereas)\b/i)[0]));
+      const entityA = this.capitalizeWords(this.cleanEntityName(matchVs[1].replace(/^(?:compare|comparing)\s+/i, '')));
+      const entityB = this.capitalizeWords(this.cleanEntityName(matchVs[2].split(/[,.;:]|\b(?:where|while|whereas)\b/i)[0]));
 
       if (entityA && entityB && entityA !== entityB) {
         return this.buildComparisonGraph(entityA, entityB, text, existingNodes, existingEdges);
