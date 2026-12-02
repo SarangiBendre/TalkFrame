@@ -160,7 +160,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <BrandLogo size={54} animated={false} withText={true} />
 
             <div className="space-y-3">
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-white leading-tight">
                 Your ideas,{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-300 to-emerald-300">
                   connected visually
@@ -179,7 +179,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <span>Voice &amp; Text Capture</span>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Speak naturally or write notes to create visual concept nodes instantaneously.
+                  Speak naturally or write notes to create visual concept nodes instantly.
                 </p>
               </div>
               <div className="p-4 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-1.5">

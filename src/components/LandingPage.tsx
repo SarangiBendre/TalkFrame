@@ -239,7 +239,7 @@ const TIMELINE_FEATURES: TimelineFeature[] = [
     displayLine1: '01 / VOICE',
     displayLine2: 'CAPTURE',
     title: 'Natural Speech Capture',
-    lead: 'Speak naturally as MindLinks.ai segments phrases on pauses and builds visual ideas live.',
+    lead: 'Speak naturally while MindLinks.ai groups phrases on pauses and connects visual ideas live.',
     details: [
       { label: 'Pause Window', value: '350ms – 1200ms tuning' },
       { label: 'Recognition', value: 'Multi-language voice' },
@@ -299,7 +299,7 @@ const TIMELINE_FEATURES: TimelineFeature[] = [
     displayLine1: '04 / HISTORY',
     displayLine2: '& EXPORTS',
     title: 'History & Clean Exports',
-    lead: 'Restore past sessions with exact layout intact and download crisp files anywhere.',
+    lead: 'Restore saved sessions with their exact layout intact and download crisp files anywhere.',
     details: [
       { label: 'History', value: 'One-click board restore' },
       { label: 'Visuals', value: 'Hi-res .PNG & vector .SVG' },
@@ -374,7 +374,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           <div className="lg:col-span-6 flex flex-col items-start text-left space-y-6 sm:space-y-7">
             <h1
-              className="animate-landing-rise text-3xl sm:text-4xl lg:text-[2.65rem] xl:text-[3.25rem] font-black tracking-tight text-white leading-[1.14]"
+              className="animate-landing-rise font-display text-3xl sm:text-5xl lg:text-[2.9rem] xl:text-[3.45rem] font-bold tracking-[-0.03em] text-white leading-[1.09]"
               style={{ animationDelay: '60ms' }}
             >
               <span className="sm:whitespace-nowrap">Turn spoken thoughts</span>
@@ -387,10 +387,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </h1>
 
             <p
-              className="animate-landing-rise text-base sm:text-[17px] text-slate-300/95 leading-[1.75] max-w-[560px]"
+              className="animate-landing-rise text-base sm:text-[17px] text-slate-300/90 leading-[1.75] max-w-[560px]"
               style={{ animationDelay: '160ms' }}
             >
-              MindLinks.ai listens naturally as you teach, study, or brainstorm — transforming spoken explanations into clean, connected visual knowledge in real time.
+              MindLinks.ai listens naturally as you teach, study, or brainstorm — transforming spoken explanations into clean, structured visual knowledge in real time.
             </p>
 
             {/* Primary CTA under MindLinks.ai info: refined luminous pill, no arrow */}
@@ -419,7 +419,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="space-y-8">
           <ScrollReveal variant="rise" delayMs={40}>
             <div className="space-y-2 text-left">
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-[-0.025em] text-white">
                 Built for Real Conversations &amp; Thinking
               </h2>
               <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
@@ -441,18 +441,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   className="absolute top-0 inset-x-8 sm:inset-x-10 h-[2.5px] bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                 />
 
-                <div className="space-y-5">
+                <div className="space-y-4">
                   <span
-                    className={`block text-[11px] font-bold uppercase tracking-[0.18em] ${col.eyebrowColor}`}
+                    className={`block font-mono text-[11px] font-semibold uppercase tracking-[0.2em] ${col.eyebrowColor}`}
                   >
                     {col.eyebrow}
                   </span>
 
-                  <h3 className="text-2xl sm:text-[1.75rem] font-extrabold text-white tracking-tight leading-[1.18]">
+                  <h3 className="font-display text-2xl sm:text-[1.68rem] font-bold text-white tracking-[-0.02em] leading-[1.2]">
                     {col.headline}
                   </h3>
 
-                  <p className="text-sm text-slate-300/90 leading-relaxed">
+                  <p className="text-sm text-slate-300/90 leading-[1.7]">
                     {col.summary}
                   </p>
                 </div>
@@ -477,7 +477,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <section className="space-y-10 pb-8">
           <ScrollReveal variant="rise" delayMs={40}>
             <div className="space-y-2 text-left">
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-[-0.025em] text-white">
                 Everything You Need on One Focused Board
               </h2>
               <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
@@ -531,7 +531,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         {/* Step Label & Title */}
                         <span className="space-y-1 transition-all duration-200">
                           <span
-                            className={`block text-[11px] font-bold uppercase tracking-[0.14em] transition-colors ${
+                            className={`block font-mono text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors ${
                               isActive
                                 ? feat.codeColor
                                 : 'text-slate-600 group-hover:text-slate-400'
@@ -540,7 +540,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             {feat.code}
                           </span>
                           <span
-                            className={`block text-base sm:text-lg font-bold tracking-tight transition-colors ${
+                            className={`block font-display text-base sm:text-lg font-bold tracking-[-0.015em] transition-colors ${
                               isActive
                                 ? 'text-white'
                                 : 'text-slate-400 group-hover:text-slate-200'
@@ -574,18 +574,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                 <div className="relative z-10">
                   <div
-                    className={`text-4xl sm:text-5xl lg:text-[3.75rem] font-black uppercase tracking-tight leading-[1.03] text-transparent bg-clip-text bg-gradient-to-br ${activeFeature.displayGradient}`}
+                    className={`font-display text-4xl sm:text-5xl lg:text-[3.85rem] font-bold uppercase tracking-[-0.03em] leading-[1.02] text-transparent bg-clip-text bg-gradient-to-br ${activeFeature.displayGradient}`}
                   >
                     {activeFeature.displayLine1}
                     <br />
                     {activeFeature.displayLine2}
                   </div>
 
-                  <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-6">
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-[-0.02em] mt-6">
                     {activeFeature.title}
                   </h3>
 
-                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed mt-3 max-w-xl">
+                  <p className="text-sm sm:text-base text-slate-300 leading-[1.7] mt-3 max-w-xl">
                     {activeFeature.lead}
                   </p>
 
