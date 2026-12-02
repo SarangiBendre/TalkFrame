@@ -81,6 +81,23 @@ describe('RagService (Positive & Negative Testing)', () => {
       expect(ragService.removeDocument(doc.id)).toBe(true);
       expect(ragService.getDocuments()).toHaveLength(0);
     });
+
+    it('retrieves sections accurately when query matches section heading title', () => {
+      ragService.indexDocument(
+        makeDoc('arch.md', [
+          {
+            title: 'Pipeline Stages',
+            indexLabel: 'Section 1',
+            content:
+              'First the parser extracts raw text, then the chunker splits paragraphs and embeds vectors.',
+          },
+        ])
+      );
+
+      const hits = ragService.retrieve('How does the pipeline work?', 2);
+      expect(hits.length).toBeGreaterThanOrEqual(1);
+      expect(hits[0].chunk.text).toContain('Pipeline Stages:');
+    });
   });
 
   describe('Negative Boundaries & Defensive Storage Recovery', () => {

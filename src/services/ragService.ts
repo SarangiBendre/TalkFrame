@@ -228,8 +228,16 @@ export class RagService {
     const out: Array<{ sectionLabel: string; text: string }> = [];
 
     for (const section of parsed.sections) {
-      const text = section.content.trim();
-      if (!text) continue;
+      const rawContent = section.content.trim();
+      if (!rawContent) continue;
+
+      const title = (section.title || '').trim();
+      const shouldPrefixTitle =
+        title.length > 0 &&
+        title.toLowerCase() !== section.indexLabel.toLowerCase() &&
+        !rawContent.toLowerCase().startsWith(title.toLowerCase());
+
+      const text = shouldPrefixTitle ? `${title}: ${rawContent}` : rawContent;
 
       if (text.length <= maxChars) {
         out.push({ sectionLabel: section.indexLabel, text });
