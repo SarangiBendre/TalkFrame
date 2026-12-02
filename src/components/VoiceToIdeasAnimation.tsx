@@ -1,16 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import { Mic } from 'lucide-react';
 
-type ConceptVisualKind = 'word-pill' | 'wave-capsule' | 'hexagon' | 'diamond';
+type MinimalNodeForm = 'ring-circle' | 'rounded-square' | 'diamond' | 'hexagon';
 
-interface LivingConceptNode {
+interface LivingNode {
   id: number;
-  parentId: number | null; // null connects directly to center Mic
+  parentId: number | null; // null connects from center Mic
   sector: number;
   angle: number;
-  distance: number; // radial fraction (0..1)
-  kind: ConceptVisualKind;
-  label: string;
+  distance: number;
+  form: MinimalNodeForm;
+  size: number;
   color: string;
   glow: string;
   age: number;
@@ -19,51 +19,42 @@ interface LivingConceptNode {
   fadeDuration: number;
   phase: number;
   bendDir: number;
-  flare: number; // 0..1 glow boost triggered on spark arrival
+  flare: number;
 }
 
-interface TailedComet {
-  fromId: number | null; // null = center Mic
+interface PulseTraveler {
+  fromId: number | null;
   toId: number;
   bendDir: number;
   progress: number;
   speed: number;
   color: string;
-  glow: string;
 }
-
-const CONCEPT_WORDS = [
-  'Core Idea',
-  'Context',
-  'Key Link',
-  'Insight',
-  'Summary',
-  'Pattern',
-  'Cause',
-  'Example',
-  'Concept',
-  'Flow',
-  'Thesis',
-  'Takeaway',
-];
 
 const PALETTE = [
   { color: '#22d3ee', glow: 'rgba(34, 211, 238, 0.85)' },
   { color: '#818cf8', glow: 'rgba(129, 140, 248, 0.85)' },
   { color: '#34d399', glow: 'rgba(52, 211, 153, 0.85)' },
   { color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.85)' },
-  { color: '#c084fc', glow: 'rgba(192, 132, 252, 0.85)' },
+  { color: '#a5b4fc', glow: 'rgba(165, 180, 252, 0.8)' },
+];
+
+const NODE_FORMS: MinimalNodeForm[] = [
+  'rounded-square',
+  'diamond',
+  'hexagon',
+  'ring-circle',
 ];
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3);
 
 /**
- * Rich continuous 2D Voice-to-Connected-Ideas hero animation.
- * Features a centered microphone framed by a live radial voice spectrum ring,
- * organically sprouting gradient curves with tailed light comets that bloom
- * into varied 2D concept elements (spoken word pills, equalizer capsules,
- * spinning-core hexagons, and diamonds) that fade out naturally as new ideas connect.
+ * Clean, calm 2D generative mind-map animation centered around the speaking Mic.
+ * Maintains serene minimalist geometry: smooth concentric ripples and a fluid
+ * acoustic halo around the centered Mic, with varied sleek geometric nodes
+ * (rounded squares, rotated diamonds, hexagons, and ringed nodes) that gently
+ * fade away over time as new curved branches seamlessly grow and connect.
  */
 export const VoiceToIdeasAnimation: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -80,15 +71,15 @@ export const VoiceToIdeasAnimation: React.FC = () => {
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    let width = container.clientWidth || 560;
-    let height = container.clientHeight || 410;
+    let width = container.clientWidth || 540;
+    let height = container.clientHeight || 400;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const pointer = { x: -999, y: -999, active: false };
 
     const syncSize = () => {
-      width = container.clientWidth || 560;
-      height = container.clientHeight || 410;
+      width = container.clientWidth || 540;
+      height = container.clientHeight || 400;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -116,27 +107,26 @@ export const VoiceToIdeasAnimation: React.FC = () => {
     container.addEventListener('mouseleave', handleLeave);
 
     let nextId = 1;
-    let wordCursor = 0;
-    let colorCursor = 0;
-    let shapeCursor = 0;
+    let formIdx = 0;
+    let colorIdx = 0;
     const SECTOR_COUNT = 6;
 
-    const nextPalette = () => PALETTE[(colorCursor++) % PALETTE.length];
-    const nextWord = () => CONCEPT_WORDS[(wordCursor++) % CONCEPT_WORDS.length];
+    const nextPalette = () => PALETTE[(colorIdx++) % PALETTE.length];
+    const nextForm = () => NODE_FORMS[(formIdx++) % NODE_FORMS.length];
 
-    const nodes: LivingConceptNode[] = [];
-    const comets: TailedComet[] = [];
+    const nodes: LivingNode[] = [];
+    const travelers: PulseTraveler[] = [];
 
     const spawnNode = (initialAge = 0): void => {
       const healthyPrimaries = nodes.filter(
         (n) => n.parentId === null && n.lifeSpan - n.age > n.fadeDuration + 1.2
       );
 
-      const createPrimary =
+      const needPrimary =
         healthyPrimaries.length < 4 ||
-        (healthyPrimaries.length < SECTOR_COUNT && Math.random() < 0.45);
+        (healthyPrimaries.length < SECTOR_COUNT && Math.random() < 0.42);
 
-      if (createPrimary && healthyPrimaries.length < SECTOR_COUNT) {
+      if (needPrimary && healthyPrimaries.length < SECTOR_COUNT) {
         const usedSectors = new Set(
           nodes.filter((n) => n.parentId === null).map((n) => n.sector)
         );
@@ -149,34 +139,27 @@ export const VoiceToIdeasAnimation: React.FC = () => {
             ? freeSectors[Math.floor(Math.random() * freeSectors.length)]
             : Math.floor(Math.random() * SECTOR_COUNT);
 
-        const baseAngle = (sector / SECTOR_COUNT) * Math.PI * 2 - Math.PI * 0.82;
-        const angle = baseAngle + (Math.random() - 0.5) * 0.28;
+        const baseAngle = (sector / SECTOR_COUNT) * Math.PI * 2 - Math.PI * 0.85;
+        const angle = baseAngle + (Math.random() - 0.5) * 0.25;
         const pal = nextPalette();
-        const primaryKinds: ConceptVisualKind[] = [
-          'word-pill',
-          'hexagon',
-          'word-pill',
-          'wave-capsule',
-        ];
-        const kind = primaryKinds[(shapeCursor++) % primaryKinds.length];
 
         nodes.push({
           id: nextId++,
           parentId: null,
           sector,
           angle,
-          distance: 0.46 + Math.random() * 0.08,
-          kind,
-          label: nextWord(),
+          distance: 0.43 + Math.random() * 0.06,
+          form: nextForm(),
+          size: 9.5,
           color: pal.color,
           glow: pal.glow,
           age: initialAge,
-          growDuration: 1.4,
-          lifeSpan: 9.2 + Math.random() * 3.0,
-          fadeDuration: 2.0,
+          growDuration: 1.45,
+          lifeSpan: 9.5 + Math.random() * 3.0,
+          fadeDuration: 2.1,
           phase: Math.random() * Math.PI * 2,
-          bendDir: Math.random() < 0.5 ? 1 : -1,
-          flare: initialAge > 1.2 ? 0.25 : 0,
+          bendDir: sector % 2 === 0 ? 1 : -1,
+          flare: 0,
         });
         return;
       }
@@ -189,52 +172,45 @@ export const VoiceToIdeasAnimation: React.FC = () => {
 
         const siblings = nodes.filter((c) => c.parentId === parent.id);
         const side = siblings.length % 2 === 0 ? -1 : 1;
-        const angle = parent.angle + side * (0.3 + Math.random() * 0.2);
+        const angle = parent.angle + side * (0.34 + Math.random() * 0.16);
         const pal = nextPalette();
-        const childKinds: ConceptVisualKind[] = [
-          'word-pill',
-          'diamond',
-          'wave-capsule',
-          'hexagon',
-        ];
-        const kind = childKinds[(shapeCursor++) % childKinds.length];
 
         nodes.push({
           id: nextId++,
           parentId: parent.id,
           sector: parent.sector,
           angle,
-          distance: Math.min(0.88, parent.distance + 0.34 + Math.random() * 0.06),
-          kind,
-          label: nextWord(),
+          distance: Math.min(0.86, parent.distance + 0.36 + Math.random() * 0.06),
+          form: nextForm(),
+          size: 7.5,
           color: pal.color,
           glow: pal.glow,
           age: initialAge,
-          growDuration: 1.25,
+          growDuration: 1.35,
           lifeSpan: Math.min(
-            parent.lifeSpan - parent.age - 0.35,
-            6.8 + Math.random() * 2.5
+            parent.lifeSpan - parent.age - 0.4,
+            7.0 + Math.random() * 2.5
           ),
-          fadeDuration: 1.8,
+          fadeDuration: 1.9,
           phase: Math.random() * Math.PI * 2,
-          bendDir: Math.random() < 0.5 ? 1 : -1,
+          bendDir: side,
           flare: 0,
         });
       }
     };
 
-    // Pre-seed rich initial state so mixed shapes & words are active immediately
-    // while retiring & connecting continuously within ~1.5s
+    // Seed clean balanced initial graph that begins retiring & reconnecting smoothly
     spawnNode(6.8);
-    spawnNode(5.0);
-    spawnNode(3.4);
-    spawnNode(1.8);
-    spawnNode(3.0);
-    spawnNode(2.1);
-    spawnNode(0.8);
+    spawnNode(5.2);
+    spawnNode(3.6);
+    spawnNode(2.0);
+    spawnNode(3.2);
+    spawnNode(2.2);
+    spawnNode(1.0);
+    spawnNode(0.4);
 
-    let spawnTimer = 0.85;
-    let cometTimer = 0.9;
+    let spawnTimer = 0.9;
+    let pulseTimer = 1.2;
     let elapsed = 0;
     let lastNow = performance.now();
     let rafId = 0;
@@ -251,7 +227,7 @@ export const VoiceToIdeasAnimation: React.FC = () => {
       const dx = bx - ax;
       const dy = by - ay;
       const len = Math.hypot(dx, dy) || 1;
-      const bend = bendDir * 0.16 * len;
+      const bend = bendDir * 0.14 * len;
       return {
         cx: mx + (-dy / len) * bend,
         cy: my + (dx / len) * bend,
@@ -282,109 +258,72 @@ export const VoiceToIdeasAnimation: React.FC = () => {
       ctx.stroke();
     };
 
-    const drawNodeVisual = (
-      node: LivingConceptNode,
+    const drawArchitecturalNode = (
       x: number,
       y: number,
-      scale: number,
+      size: number,
+      form: MinimalNodeForm,
+      color: string,
+      glow: string,
       alpha: number,
-      isHovered: boolean,
-      t: number
+      flare: number
     ) => {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(x, y);
-      ctx.scale(scale, scale);
 
-      const hoverBoost = isHovered ? 0.45 : 0;
-      const flare = Math.min(1, node.flare + hoverBoost);
+      // Soft luminous backdrop halo
+      const haloR = size * (2.7 + flare * 0.8);
+      const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloR);
+      halo.addColorStop(0, glow);
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+      ctx.fill();
 
-      if (node.kind === 'word-pill') {
-        ctx.font = '600 11.5px "Plus Jakarta Sans", -apple-system, sans-serif';
-        const textW = ctx.measureText(node.label).width;
-        const pw = Math.max(76, textW + 30);
-        const ph = 28;
+      ctx.fillStyle = '#090f21';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.7 + flare * 0.5;
 
-        // Ambient glow behind concept pill
-        const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, pw * 0.65);
-        aura.addColorStop(0, node.glow);
-        aura.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.save();
-        ctx.globalAlpha = alpha * (0.28 + flare * 0.35);
-        ctx.fillStyle = aura;
+      if (form === 'ring-circle') {
         ctx.beginPath();
-        ctx.arc(0, 0, pw * 0.65, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Translucent dark-glass pill body
-        ctx.fillStyle = 'rgba(10, 18, 38, 0.92)';
-        ctx.strokeStyle = node.color;
-        ctx.lineWidth = 1.4 + flare * 0.8;
-        ctx.beginPath();
-        ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, ph * 0.5);
+        ctx.arc(0, 0, size, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Small glowing concept indicator dot
-        ctx.fillStyle = node.color;
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(-pw * 0.5 + 12, 0, 2.8, 0, Math.PI * 2);
+        ctx.arc(0, 0, Math.max(2.3, size * 0.4), 0, Math.PI * 2);
         ctx.fill();
-
-        // Crisp spoken concept word
-        ctx.fillStyle = '#f1f5f9';
-        ctx.textBaseline = 'middle';
-        ctx.textAlign = 'left';
-        ctx.fillText(node.label, -pw * 0.5 + 20, 0.5);
-      } else if (node.kind === 'wave-capsule') {
-        const pw = 56;
-        const ph = 26;
-
-        const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
-        aura.addColorStop(0, node.glow);
-        aura.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.save();
-        ctx.globalAlpha = alpha * (0.28 + flare * 0.35);
-        ctx.fillStyle = aura;
+      } else if (form === 'rounded-square') {
+        const half = size * 0.96;
         ctx.beginPath();
-        ctx.arc(0, 0, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        ctx.fillStyle = 'rgba(10, 18, 38, 0.92)';
-        ctx.strokeStyle = node.color;
-        ctx.lineWidth = 1.4 + flare * 0.7;
-        ctx.beginPath();
-        ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, ph * 0.5);
+        ctx.roundRect(-half, -half, half * 2, half * 2, 4);
         ctx.fill();
         ctx.stroke();
 
-        // 5 live mini acoustic bars undulating inside the capsule
-        ctx.fillStyle = node.color;
-        for (let b = 0; b < 5; b++) {
-          const bh = 4 + Math.abs(Math.sin(t * 2.8 + node.phase + b * 0.85)) * 10;
-          const bx = -14 + b * 7;
-          ctx.beginPath();
-          ctx.roundRect(bx - 1.3, -bh * 0.5, 2.6, bh, 1.3);
-          ctx.fill();
-        }
-      } else if (node.kind === 'hexagon') {
-        const hr = 15;
-        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
-        aura.addColorStop(0, node.glow);
-        aura.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.save();
-        ctx.globalAlpha = alpha * (0.34 + flare * 0.35);
-        ctx.fillStyle = aura;
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.arc(0, 0, Math.max(2.2, size * 0.34), 0, Math.PI * 2);
         ctx.fill();
+      } else if (form === 'diamond') {
+        const half = size * 0.88;
+        ctx.save();
+        ctx.rotate(Math.PI / 4);
+        ctx.beginPath();
+        ctx.roundRect(-half, -half, half * 2, half * 2, 3);
+        ctx.fill();
+        ctx.stroke();
         ctx.restore();
 
-        ctx.fillStyle = 'rgba(9, 16, 36, 0.94)';
-        ctx.strokeStyle = node.color;
-        ctx.lineWidth = 1.7 + flare * 0.8;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2.1, size * 0.34), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // 'hexagon'
+        const hr = size * 1.12;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2 - Math.PI / 6;
@@ -397,49 +336,9 @@ export const VoiceToIdeasAnimation: React.FC = () => {
         ctx.fill();
         ctx.stroke();
 
-        // Slowly rotating inner dashed orbital ring
-        ctx.save();
-        ctx.rotate(t * 0.55 + node.phase);
-        ctx.setLineDash([4, 3]);
-        ctx.strokeStyle = node.color;
-        ctx.lineWidth = 1.25;
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // 'diamond': crisp rotated diamond junction with luminous core
-        const d = 12;
-        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
-        aura.addColorStop(0, node.glow);
-        aura.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.save();
-        ctx.globalAlpha = alpha * (0.35 + flare * 0.35);
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(0, 0, 28, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        ctx.save();
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = 'rgba(9, 16, 36, 0.94)';
-        ctx.strokeStyle = node.color;
-        ctx.lineWidth = 1.65 + flare * 0.7;
-        ctx.beginPath();
-        ctx.roundRect(-d, -d, d * 2, d * 2, 3.5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = node.color;
-        ctx.beginPath();
-        ctx.arc(0, 0, 3.3, 0, Math.PI * 2);
+        ctx.arc(0, 0, Math.max(2.2, size * 0.34), 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -453,7 +352,7 @@ export const VoiceToIdeasAnimation: React.FC = () => {
       if (!prefersReducedMotion) {
         elapsed += dt;
         spawnTimer -= dt;
-        cometTimer -= dt;
+        pulseTimer -= dt;
 
         for (let i = 0; i < nodes.length; i++) {
           nodes[i].age += dt;
@@ -468,9 +367,9 @@ export const VoiceToIdeasAnimation: React.FC = () => {
           }
         }
 
-        if (spawnTimer <= 0 && nodes.length < 11) {
+        if (spawnTimer <= 0 && nodes.length < 12) {
           spawnNode(0);
-          spawnTimer = 1.05 + Math.random() * 0.55;
+          spawnTimer = 1.05 + Math.random() * 0.5;
         }
       }
 
@@ -478,71 +377,31 @@ export const VoiceToIdeasAnimation: React.FC = () => {
 
       const centerX = width * 0.5;
       const centerY = height * 0.5;
-      const spanX = width * 0.44;
+      const spanX = width * 0.43;
       const spanY = height * 0.42;
 
-      // 1. Center Voice Aura + Animated Radial Spectrum Crown around centered Mic
+      // 1. Clean radial aura & serene concentric voice waves around centered Mic
+      const cadence = 0.65 + 0.35 * Math.sin(elapsed * 2.0) * Math.cos(elapsed * 0.9);
       const centerAura = ctx.createRadialGradient(
         centerX,
         centerY,
-        12,
+        10,
         centerX,
         centerY,
-        Math.min(width, height) * 0.5
+        Math.min(width, height) * 0.48
       );
-      centerAura.addColorStop(0, 'rgba(34, 211, 238, 0.2)');
-      centerAura.addColorStop(0.45, 'rgba(99, 102, 241, 0.08)');
+      centerAura.addColorStop(0, 'rgba(34, 211, 238, 0.16)');
+      centerAura.addColorStop(0.45, 'rgba(99, 102, 241, 0.07)');
       centerAura.addColorStop(1, 'rgba(6, 9, 19, 0)');
       ctx.fillStyle = centerAura;
       ctx.beginPath();
-      ctx.arc(centerX, centerY, Math.min(width, height) * 0.5, 0, Math.PI * 2);
+      ctx.arc(centerX, centerY, Math.min(width, height) * 0.48, 0, Math.PI * 2);
       ctx.fill();
 
-      // 36-spoke circular voice spectrum gently pulsing around the Mic
-      const spokeCount = 36;
-      const innerCrown = 35;
-      const speechSwell = 0.65 + 0.35 * Math.sin(elapsed * 2.0) * Math.cos(elapsed * 0.9);
-      for (let i = 0; i < spokeCount; i++) {
-        const theta = (i / spokeCount) * Math.PI * 2 + elapsed * 0.14;
-        const barAmp =
-          4 +
-          (Math.sin(theta * 5 - elapsed * 2.6) * 0.5 + 0.5) * 9 * speechSwell +
-          (Math.cos(theta * 3 + elapsed * 1.9) * 0.5 + 0.5) * 5;
-        const x1 = centerX + Math.cos(theta) * innerCrown;
-        const y1 = centerY + Math.sin(theta) * innerCrown;
-        const x2 = centerX + Math.cos(theta) * (innerCrown + barAmp);
-        const y2 = centerY + Math.sin(theta) * (innerCrown + barAmp);
-
-        ctx.strokeStyle =
-          i % 3 === 0
-            ? 'rgba(34, 211, 238, 0.55)'
-            : i % 3 === 1
-              ? 'rgba(129, 140, 248, 0.5)'
-              : 'rgba(52, 211, 153, 0.45)';
-        ctx.lineWidth = 1.6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
-
-      // Slowly rotating dashed subtle compass ring + calm sonar pulses
-      ctx.save();
-      ctx.translate(centerX, centerY);
-      ctx.rotate(-elapsed * 0.18);
-      ctx.setLineDash([5, 9]);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(0, 0, 62, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
       for (let r = 0; r < 3; r++) {
-        const ringProgress = (elapsed * 0.24 + r / 3) % 1;
-        const radius = 34 + ringProgress * 92;
-        const alpha = (1 - ringProgress) * 0.25;
+        const ringProgress = (elapsed * 0.23 + r / 3) % 1;
+        const radius = 28 + ringProgress * 84;
+        const alpha = (1 - ringProgress) * 0.28;
         ctx.strokeStyle =
           r % 2 === 0
             ? `rgba(34, 211, 238, ${alpha.toFixed(3)})`
@@ -553,46 +412,56 @@ export const VoiceToIdeasAnimation: React.FC = () => {
         ctx.stroke();
       }
 
-      // 2. Compute organic 2D coordinates & lifecycles
+      // Smooth fluid voice halo around centered Mic
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.44)';
+      ctx.lineWidth = 1.55;
+      ctx.beginPath();
+      const segs = 64;
+      for (let s = 0; s <= segs; s++) {
+        const theta = (s / segs) * Math.PI * 2;
+        const ripple =
+          Math.sin(theta * 6 - elapsed * 2.2) * 3.2 * cadence +
+          Math.cos(theta * 4 + elapsed * 1.5) * 2.0;
+        const rr = 34 + ripple;
+        const wx = centerX + Math.cos(theta) * rr;
+        const wy = centerY + Math.sin(theta) * rr;
+        if (s === 0) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // 2. Compute smooth 2D coordinates & rolling lifecycles
       const posMap = new Map<
         number,
-        {
-          x: number;
-          y: number;
-          alpha: number;
-          lineProg: number;
-          bloom: number;
-          hovered: boolean;
-        }
+        { x: number; y: number; alpha: number; lineProg: number; bloom: number }
       >();
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
-        const driftX = prefersReducedMotion ? 0 : Math.cos(elapsed * 0.55 + n.phase) * 7;
-        const driftY = prefersReducedMotion ? 0 : Math.sin(elapsed * 0.65 + n.phase) * 7;
+        const driftX = prefersReducedMotion ? 0 : Math.cos(elapsed * 0.52 + n.phase) * 5;
+        const driftY = prefersReducedMotion ? 0 : Math.sin(elapsed * 0.62 + n.phase) * 5;
 
         let nx = centerX + Math.cos(n.angle) * n.distance * spanX + driftX;
         let ny = centerY + Math.sin(n.angle) * n.distance * spanY + driftY;
-        let hovered = false;
 
         if (pointer.active) {
           const dx = pointer.x - nx;
           const dy = pointer.y - ny;
           const d = Math.hypot(dx, dy);
-          if (d < 85) hovered = true;
-          if (d > 8 && d < 140) {
-            const pull = (1 - d / 140) * 11;
+          if (d > 6 && d < 130) {
+            const pull = (1 - d / 130) * 10;
             nx += (dx / d) * pull;
             ny += (dy / d) * pull;
           }
         }
 
         const lineProg = easeOutCubic(clamp01(n.age / n.growDuration));
-        const bloom = easeOutCubic(clamp01((n.age - n.growDuration * 0.7) / 0.55));
+        const bloom = easeOutCubic(clamp01((n.age - n.growDuration * 0.72) / 0.55));
         const remaining = n.lifeSpan - n.age;
         const lifeAlpha = remaining < n.fadeDuration ? clamp01(remaining / n.fadeDuration) : 1;
 
-        posMap.set(n.id, { x: nx, y: ny, alpha: lifeAlpha, lineProg, bloom, hovered });
+        posMap.set(n.id, { x: nx, y: ny, alpha: lifeAlpha, lineProg, bloom });
       }
 
       for (let i = 0; i < nodes.length; i++) {
@@ -606,7 +475,7 @@ export const VoiceToIdeasAnimation: React.FC = () => {
         }
       }
 
-      // 3. Curved glowing branches + flowing directional dashed overlays
+      // 3. Curved primary & child filaments
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const dest = posMap.get(n.id);
@@ -617,52 +486,28 @@ export const VoiceToIdeasAnimation: React.FC = () => {
         const ay = parentPos ? parentPos.y : centerY;
         const { cx, cy } = getControlPoint(ax, ay, dest.x, dest.y, n.bendDir);
 
-        // Soft outer filament halo stroke
-        ctx.save();
-        ctx.globalAlpha = dest.alpha * (0.14 + n.flare * 0.25);
-        ctx.strokeStyle = n.color;
-        ctx.lineWidth = 4.5;
-        strokePartialQuad(ax, ay, cx, cy, dest.x, dest.y, dest.lineProg);
-        ctx.restore();
-
-        // Crisp core connector
         ctx.strokeStyle =
           n.parentId === null
-            ? `rgba(34, 211, 238, ${(0.52 * dest.alpha).toFixed(3)})`
-            : `rgba(129, 140, 248, ${(0.45 * dest.alpha).toFixed(3)})`;
-        ctx.lineWidth = n.parentId === null ? 1.8 : 1.4;
+            ? `rgba(34, 211, 238, ${(0.46 * dest.alpha).toFixed(3)})`
+            : `rgba(129, 140, 248, ${(0.4 * dest.alpha).toFixed(3)})`;
+        ctx.lineWidth = n.parentId === null ? 1.75 : 1.35;
         strokePartialQuad(ax, ay, cx, cy, dest.x, dest.y, dest.lineProg);
 
-        // Flowing synaptic dash trace on mature branches
-        if (dest.lineProg > 0.96 && !prefersReducedMotion) {
-          ctx.save();
-          ctx.setLineDash([4, 14]);
-          ctx.lineDashOffset = -elapsed * 22;
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.28 * dest.alpha).toFixed(3)})`;
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.quadraticCurveTo(cx, cy, dest.x, dest.y);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Drawing spark tip while filament grows outward
         if (dest.lineProg < 0.99) {
           const tipX = evalQuad(ax, cx, dest.x, dest.lineProg);
           const tipY = evalQuad(ay, cy, dest.y, dest.lineProg);
-          const tipGlow = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 12);
+          const tipGlow = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 10);
           tipGlow.addColorStop(0, `rgba(255, 255, 255, ${dest.alpha.toFixed(3)})`);
           tipGlow.addColorStop(0.4, n.glow);
-          tipGlow.addColorStop(1, 'rgba(0,0,0,0)');
+          tipGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
           ctx.fillStyle = tipGlow;
           ctx.beginPath();
-          ctx.arc(tipX, tipY, 12, 0, Math.PI * 2);
+          ctx.arc(tipX, tipY, 10, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Subtle living cross-links between adjacent outer nodes
+      // 4. Subtle outer cross-links wrapping adjacent active branches
       const outerLiving = nodes.filter((n) => {
         const p = posMap.get(n.id);
         return n.parentId !== null && p && p.bloom > 0.85 && p.alpha > 0.45;
@@ -677,121 +522,96 @@ export const VoiceToIdeasAnimation: React.FC = () => {
           ) {
             const pa = posMap.get(a.id)!;
             const pb = posMap.get(b.id)!;
-            if (Math.hypot(pa.x - pb.x, pa.y - pb.y) < spanX * 0.85) {
-              ctx.strokeStyle = `rgba(148, 163, 184, ${(
-                Math.min(pa.alpha, pb.alpha) * 0.2
+            if (Math.hypot(pa.x - pb.x, pa.y - pb.y) < spanX * 0.82) {
+              const { cx, cy } = getControlPoint(pa.x, pa.y, pb.x, pb.y, 1);
+              ctx.strokeStyle = `rgba(129, 140, 248, ${(
+                Math.min(pa.alpha, pb.alpha) * 0.24
               ).toFixed(3)})`;
-              ctx.lineWidth = 1;
+              ctx.lineWidth = 1.05;
               ctx.beginPath();
               ctx.moveTo(pa.x, pa.y);
-              ctx.lineTo(pb.x, pb.y);
+              ctx.quadraticCurveTo(cx, cy, pb.x, pb.y);
               ctx.stroke();
             }
           }
         }
       }
 
-      // Interactive cursor links inside the map stage
-      if (pointer.active) {
-        for (let i = 0; i < nodes.length; i++) {
-          const n = nodes[i];
+      // 5. Calm signal sparks gliding continuously across living filaments
+      if (!prefersReducedMotion && pulseTimer <= 0 && nodes.length > 0 && travelers.length < 4) {
+        const ready = nodes.filter((n) => {
           const p = posMap.get(n.id);
-          if (!p || p.bloom < 0.7 || p.alpha < 0.3) continue;
-          const d = Math.hypot(pointer.x - p.x, pointer.y - p.y);
-          if (d < 130) {
-            ctx.strokeStyle = `rgba(34, 211, 238, ${((1 - d / 130) * 0.35 * p.alpha).toFixed(3)})`;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(pointer.x, pointer.y);
-            ctx.lineTo(p.x, p.y);
-            ctx.stroke();
-          }
-        }
-      }
-
-      // 4. Tailed Luminous Comets racing gently along living branches
-      if (!prefersReducedMotion && cometTimer <= 0 && nodes.length > 0 && comets.length < 5) {
-        const candidates = nodes.filter((n) => {
-          const p = posMap.get(n.id);
-          return p && p.bloom > 0.85 && p.alpha > 0.55;
+          return p && p.bloom > 0.9 && p.alpha > 0.55;
         });
-        if (candidates.length > 0) {
-          const target = candidates[Math.floor(Math.random() * candidates.length)];
-          comets.push({
+        if (ready.length > 0) {
+          const target = ready[Math.floor(Math.random() * ready.length)];
+          travelers.push({
             fromId: target.parentId,
             toId: target.id,
             bendDir: target.bendDir,
             progress: 0,
-            speed: 0.62,
+            speed: 0.55,
             color: target.color,
-            glow: target.glow,
           });
-          cometTimer = 0.85 + Math.random() * 0.55;
+          pulseTimer = 1.15 + Math.random() * 0.55;
         }
       }
 
-      for (let c = comets.length - 1; c >= 0; c--) {
-        const cm = comets[c];
-        if (!prefersReducedMotion) cm.progress += cm.speed * dt;
-        const dest = posMap.get(cm.toId);
+      for (let t = travelers.length - 1; t >= 0; t--) {
+        const tr = travelers[t];
+        if (!prefersReducedMotion) tr.progress += tr.speed * dt;
+        const dest = posMap.get(tr.toId);
         if (!dest || dest.alpha < 0.25) {
-          comets.splice(c, 1);
+          travelers.splice(t, 1);
           continue;
         }
-        if (cm.progress >= 1) {
-          const arrivedNode = nodes.find((n) => n.id === cm.toId);
-          if (arrivedNode) arrivedNode.flare = 1;
-          comets.splice(c, 1);
+        if (tr.progress >= 1) {
+          const node = nodes.find((n) => n.id === tr.toId);
+          if (node) node.flare = 0.8;
+          travelers.splice(t, 1);
           continue;
         }
 
-        const parentPos = cm.fromId !== null ? posMap.get(cm.fromId) : null;
+        const parentPos = tr.fromId !== null ? posMap.get(tr.fromId) : null;
         const ax = parentPos ? parentPos.x : centerX;
         const ay = parentPos ? parentPos.y : centerY;
-        const { cx, cy } = getControlPoint(ax, ay, dest.x, dest.y, cm.bendDir);
+        const { cx, cy } = getControlPoint(ax, ay, dest.x, dest.y, tr.bendDir);
+        const sx = evalQuad(ax, cx, dest.x, tr.progress);
+        const sy = evalQuad(ay, cy, dest.y, tr.progress);
 
-        // Draw 6-step fading tail behind the comet head
-        for (let tail = 5; tail >= 0; tail--) {
-          const u = Math.max(0, cm.progress - tail * 0.032);
-          const sx = evalQuad(ax, cx, dest.x, u);
-          const sy = evalQuad(ay, cy, dest.y, u);
-          const headFactor = 1 - tail / 6;
-          const r = tail === 0 ? 11 : 4.5 * headFactor;
-
-          if (tail === 0) {
-            const cg = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
-            cg.addColorStop(0, '#ffffff');
-            cg.addColorStop(0.35, cm.color);
-            cg.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = cg;
-          } else {
-            ctx.save();
-            ctx.globalAlpha = headFactor * 0.55 * dest.alpha;
-            ctx.fillStyle = cm.color;
-          }
-          ctx.beginPath();
-          ctx.arc(sx, sy, r, 0, Math.PI * 2);
-          ctx.fill();
-          if (tail !== 0) ctx.restore();
-        }
+        const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 9);
+        sg.addColorStop(0, '#ffffff');
+        sg.addColorStop(0.45, tr.color);
+        sg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 9, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // 5. Render varied 2D concept elements (word pills, wave capsules, hexagons, diamonds)
+      // 6. Crisp geometric concept nodes (rounded squares, diamonds, hexagons, ringed circles)
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         const pos = posMap.get(n.id);
         if (!pos || pos.bloom <= 0.02 || pos.alpha <= 0.01) continue;
 
-        const scale = 0.55 + 0.45 * pos.bloom + n.flare * 0.06;
-        drawNodeVisual(n, pos.x, pos.y, scale, pos.bloom * pos.alpha, pos.hovered, elapsed);
+        const size = n.size * (0.45 + 0.55 * pos.bloom);
+        drawArchitecturalNode(
+          pos.x,
+          pos.y,
+          size,
+          n.form,
+          n.color,
+          n.glow,
+          pos.bloom * pos.alpha,
+          n.flare
+        );
 
-        // Expanding arrival ripple when node connects OR receives a spark flare
-        if (pos.bloom < 0.96 || n.flare > 0.35) {
-          const rippleProg = pos.bloom < 0.96 ? pos.bloom : 1 - n.flare;
-          ctx.strokeStyle = `rgba(34, 211, 238, ${((1 - rippleProg) * 0.42 * pos.alpha).toFixed(3)})`;
+        if (pos.bloom < 0.96) {
+          ctx.strokeStyle = `rgba(34, 211, 238, ${((1 - pos.bloom) * 0.45 * pos.alpha).toFixed(3)})`;
           ctx.lineWidth = 1.3;
           ctx.beginPath();
-          ctx.arc(pos.x, pos.y, 14 + rippleProg * 20, 0, Math.PI * 2);
+          ctx.arc(pos.x, pos.y, size + pos.bloom * 16, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
@@ -814,7 +634,7 @@ export const VoiceToIdeasAnimation: React.FC = () => {
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[380px] sm:h-[430px] select-none overflow-hidden"
+      className="relative w-full h-[360px] sm:h-[410px] select-none overflow-hidden"
     >
       <canvas ref={canvasRef} className="w-full h-full block" />
 
@@ -822,8 +642,8 @@ export const VoiceToIdeasAnimation: React.FC = () => {
       <div
         className="
           absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
-          w-14 h-14 rounded-full bg-slate-950/90 border border-cyan-400/80
-          shadow-[0_0_32px_-2px_rgba(34,211,238,0.68)]
+          w-14 h-14 rounded-full bg-slate-950/90 border border-cyan-400/75
+          shadow-[0_0_28px_-3px_rgba(34,211,238,0.6)]
           flex items-center justify-center pointer-events-none
         "
       >
