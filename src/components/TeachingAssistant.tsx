@@ -13,8 +13,10 @@ import {
   Lightbulb,
   Wand2,
   Layout,
+  FileUp,
 } from 'lucide-react';
-import type { LayoutMode } from '../types';
+import type { ConceptNode, LayoutMode } from '../types';
+import { personalLLM } from '../services/personalLLM';
 
 interface TeachingAssistantProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ interface TeachingAssistantProps {
   onClearCanvas: () => void;
   onFitView: () => void;
   onChangeLayout: (layout: LayoutMode) => void;
+  onOpenKnowledgeBase?: () => void;
+  canvasNodes?: ConceptNode[];
   nodeCount: number;
 }
 
@@ -42,6 +46,8 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
   onClearCanvas,
   onFitView,
   onChangeLayout,
+  onOpenKnowledgeBase,
+  canvasNodes = [],
   nodeCount,
 }) => {
   const [activeTab, setActiveTab] = useState<'chat' | 'formulas' | 'generator'>('chat');
@@ -77,10 +83,12 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
     setMessages((prev) => [...prev, userMsg]);
     if (!questionText) setInputQuestion('');
 
-    // Compute smart intelligent reply
+    // Compute RAG-grounded or copilot reply
     setTimeout(() => {
       let replyText = '';
       let quickPrompts: string[] | undefined;
+      let actionLabel: string | undefined;
+      let actionPayload: string | undefined;
 
       const lower = q.toLowerCase();
 
@@ -109,7 +117,7 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
           "1. **Microservices vs Monolith Architecture** (Comparison)\n" +
           "2. **Machine Learning Data Pipeline** (Flowchart)\n" +
           "3. **Database Paradigms: SQL vs NoSQL vs Graph** (Taxonomy)\n\n" +
-          "You can also use the **Generator** tab above to paste any outline and render it instantly!";
+          "You can also use the **Generator** tab above or upload PDF, Word, and PowerPoint files for RAG visualization!";
         quickPrompts = ['Generate Database concept map', 'Generate ML pipeline'];
       } else if (lower.includes('database') || lower.includes('sql')) {
         replyText =
@@ -123,11 +131,14 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
           "First we ingest raw data, then we preprocess features, then we train neural network weights, and finally we evaluate accuracy."
         );
       } else {
-        replyText =
-          `I can help you with that! MindLinks is actively tracking ${nodeCount} concepts on your canvas. You can speak into your microphone, switch layouts, or use the Generator tab above to instantly diagram any topic.`;
+        const ragReply = personalLLM.answerQuestionWithRag(q, canvasNodes);
+        replyText = ragReply.answer;
+        if (ragReply.visualizableText) {
+          actionLabel = 'Visualize RAG Answer';
+          actionPayload = `${q}\n${ragReply.visualizableText}`;
+        }
         quickPrompts = [
           'How should I speak for best diagrams?',
-          'How do I use OBS green screen?',
           'Suggest a lecture structure',
         ];
       }
@@ -137,10 +148,12 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
         sender: 'assistant',
         text: replyText,
         quickPrompts,
+        actionLabel,
+        actionPayload,
       };
 
       setMessages((prev) => [...prev, botMsg]);
-    }, 450);
+    }, 300);
   };
 
   const handleCopy = (text: string, id: string) => {
@@ -241,6 +254,19 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
               <Layout className="w-3 h-3 text-cyan-400" />
               <span>Layout</span>
             </button>
+            {onOpenKnowledgeBase && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenKnowledgeBase();
+                }}
+                title="Upload Docs & RAG"
+                className="px-2 py-1 rounded-md bg-emerald-950/50 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/50 text-[11px] font-medium flex items-center gap-1 transition"
+              >
+                <FileUp className="w-3 h-3 text-emerald-400" />
+                <span>Docs</span>
+              </button>
+            )}
             <button
               onClick={onFitView}
               title="Fit View"
@@ -278,6 +304,21 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
                   >
                     <p className="whitespace-pre-line">{m.text}</p>
                   </div>
+
+                  {/* Action button for RAG visualization */}
+                  {m.actionLabel && m.actionPayload && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onGenerateFromText(m.actionPayload!);
+                        onClose();
+                      }}
+                      className="mt-2 px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold flex items-center gap-1.5 transition"
+                    >
+                      <Wand2 className="w-3 h-3" />
+                      <span>{m.actionLabel}</span>
+                    </button>
+                  )}
 
                   {/* Suggestion pills if assistant */}
                   {m.quickPrompts && (

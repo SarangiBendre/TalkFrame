@@ -26,6 +26,7 @@ import {
   LogOut,
   LayoutDashboard,
   Home,
+  FileUp,
 } from 'lucide-react';
 
 interface PresenterHeaderProps {
@@ -63,6 +64,8 @@ interface PresenterHeaderProps {
   onOpenAdminPortal?: () => void;
   onOpenLanding?: () => void;
   onSignOut?: () => void;
+  onOpenKnowledgeBase?: () => void;
+  ragDocCount?: number;
 }
 
 export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
@@ -89,6 +92,8 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
   onOpenAdminPortal,
   onOpenLanding,
   onSignOut,
+  onOpenKnowledgeBase,
+  ragDocCount = 0,
 }) => {
   const [exportOpen, setExportOpen] = useState<boolean>(false);
   const [layoutOpen, setLayoutOpen] = useState<boolean>(false);
@@ -321,6 +326,23 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
             </div>
           )}
         </div>
+
+        {/* Document Upload, RAG & Personal LLM Trainer */}
+        {onOpenKnowledgeBase && (
+          <button
+            onClick={onOpenKnowledgeBase}
+            title="Upload PDF, Word, PPT & Train Personal LLM (RAG)"
+            className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 hover:border-emerald-400 text-emerald-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+          >
+            <FileUp className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden 2xl:inline">Upload Docs</span>
+            {ragDocCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">
+                {ragDocCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* AI Teaching Assistant Button */}
         <button

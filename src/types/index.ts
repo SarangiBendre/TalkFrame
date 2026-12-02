@@ -54,12 +54,90 @@ export interface TranscriptSegment {
   isConfirmed: boolean;
 }
 
+export type ExtractionPattern =
+  | 'hierarchy'
+  | 'sequence'
+  | 'comparison'
+  | 'cause-effect'
+  | 'attribute'
+  | 'definition'
+  | 'unknown';
+
+export type EngineMode = 'personal-llm' | 'local' | 'gemini';
+
 export interface ExtractionResult {
   nodes: ConceptNode[];
   edges: ConceptEdge[];
-  detectedPattern: 'hierarchy' | 'sequence' | 'comparison' | 'cause-effect' | 'attribute' | 'unknown';
+  detectedPattern: ExtractionPattern;
   matchedPhrases: string[];
   explanation: string;
+  confidence?: number;
+  ragSources?: string[];
+}
+
+export type SupportedDocFormat = 'pdf' | 'docx' | 'pptx' | 'txt' | 'md' | 'csv' | 'json';
+
+export interface ParsedDocumentSection {
+  title: string;
+  content: string;
+  indexLabel: string;
+}
+
+export interface ParsedDocumentResult {
+  fileName: string;
+  format: SupportedDocFormat;
+  fileSizeBytes: number;
+  text: string;
+  sections: ParsedDocumentSection[];
+  pageCount: number;
+  wordCount: number;
+}
+
+export interface RagDocument {
+  id: string;
+  fileName: string;
+  format: SupportedDocFormat;
+  fileSizeBytes: number;
+  pageCount: number;
+  wordCount: number;
+  chunkCount: number;
+  uploadedAt: number;
+  summary: string;
+}
+
+export interface RagChunk {
+  id: string;
+  documentId: string;
+  fileName: string;
+  sectionLabel: string;
+  text: string;
+  vector: Record<string, number>;
+  norm: number;
+}
+
+export interface RagSearchResult {
+  chunk: RagChunk;
+  score: number;
+}
+
+export type TrainableIntent = Exclude<ExtractionPattern, 'unknown'>;
+
+export interface TrainingSample {
+  id?: string;
+  text: string;
+  intent: TrainableIntent;
+  source: 'builtin' | 'custom' | 'rag';
+  createdAt?: number;
+}
+
+export interface LLMTrainingStats {
+  totalSamples: number;
+  builtinCount: number;
+  customCount: number;
+  vocabularySize: number;
+  intentCounts: Record<TrainableIntent, number>;
+  lastTrainedAt: number;
+  accuracyEstimate: number;
 }
 
 export type UserRole = 'user' | 'admin';

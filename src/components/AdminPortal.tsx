@@ -4,7 +4,7 @@ import { historyService } from '../services/historyService';
 import { geminiService } from '../services/geminiService';
 import { logger, type LogEntry } from '../services/logger';
 import { toastService } from '../services/toastService';
-import type { UserProfile, UserRole, LectureHistoryItem, LayoutMode } from '../types';
+import type { UserProfile, UserRole, LectureHistoryItem, LayoutMode, EngineMode } from '../types';
 import { BrandLogo } from './BrandLogo';
 import {
   Shield,
@@ -34,10 +34,10 @@ import {
 
 interface AdminPortalProps {
   currentUser: UserProfile;
-  engineMode: 'local' | 'gemini';
+  engineMode: EngineMode;
   layoutMode: LayoutMode;
   gridStyle: 'dots' | 'grid' | 'none';
-  onChangeEngineMode: (mode: 'local' | 'gemini') => void;
+  onChangeEngineMode: (mode: EngineMode) => void;
   onChangeLayoutMode: (mode: LayoutMode) => void;
   onChangeGridStyle: (style: 'dots' | 'grid' | 'none') => void;
   onOpenLanding?: () => void;
@@ -735,7 +735,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   <span>Concept Extraction Engine</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onChangeEngineMode('personal-llm')}
+                    className={`p-3.5 rounded-xl border text-left transition ${
+                      engineMode === 'personal-llm'
+                        ? 'bg-cyan-600/20 border-cyan-500 text-white'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="font-bold text-xs">Personal LLM + RAG</div>
+                    <div className="text-[11px] text-slate-400 mt-1">
+                      Trained client-side SLM + document RAG knowledge base.
+                    </div>
+                  </button>
                   <button
                     type="button"
                     onClick={() => onChangeEngineMode('local')}
@@ -755,7 +769,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                     onClick={() => onChangeEngineMode('gemini')}
                     className={`p-3.5 rounded-xl border text-left transition ${
                       engineMode === 'gemini'
-                        ? 'bg-cyan-600/20 border-cyan-500 text-white'
+                        ? 'bg-purple-600/20 border-purple-500 text-white'
                         : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
                     }`}
                   >

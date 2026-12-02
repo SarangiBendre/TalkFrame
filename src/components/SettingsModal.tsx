@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { geminiService } from '../services/geminiService';
 import { logger } from '../services/logger';
-import type { LayoutMode, UserRole } from '../types';
+import type { EngineMode, LayoutMode, UserRole } from '../types';
 import {
   X,
   Key,
@@ -28,8 +28,8 @@ interface SettingsModalProps {
   onClose: () => void;
   userRole: UserRole;
   onSwitchRole: (role: UserRole) => void;
-  engineMode: 'local' | 'gemini';
-  onChangeEngineMode: (mode: 'local' | 'gemini') => void;
+  engineMode: EngineMode;
+  onChangeEngineMode: (mode: EngineMode) => void;
   layoutMode: LayoutMode;
   onChangeLayoutMode: (mode: LayoutMode) => void;
   gridStyle: 'dots' | 'grid' | 'none';
@@ -376,7 +376,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               <div className="space-y-2">
                 <label className="font-semibold text-slate-300">Primary Extraction Engine</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    onClick={() => onChangeEngineMode('personal-llm')}
+                    className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition ${
+                      engineMode === 'personal-llm'
+                        ? 'bg-cyan-600/20 border-cyan-500 text-cyan-200 ring-1 ring-cyan-500/40'
+                        : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-xs">
+                      <Sparkles className="w-4 h-4 text-cyan-400" />
+                      <span>Personal LLM + RAG</span>
+                    </div>
+                    <span className="text-[11px] text-slate-400 leading-tight">
+                      Trainable in-app classifier + RAG concept mapping.
+                    </span>
+                  </button>
+
                   <button
                     onClick={() => onChangeEngineMode('local')}
                     className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition ${
@@ -387,10 +404,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     <div className="flex items-center gap-1.5 font-bold text-xs">
                       <Cpu className="w-4 h-4 text-blue-400" />
-                      <span>Local NLP Engine</span>
+                      <span>Fast Rule NLP</span>
                     </div>
                     <span className="text-[11px] text-slate-400 leading-tight">
-                      Zero latency (&lt;10ms), offline rule parser.
+                      Zero latency (&lt;10ms) deterministic parser.
                     </span>
                   </button>
 
@@ -404,10 +421,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                     <div className="flex items-center gap-1.5 font-bold text-xs">
                       <Sparkles className="w-4 h-4 text-purple-400" />
-                      <span>Google Gemini 2.0</span>
+                      <span>Google Gemini Cloud</span>
                     </div>
                     <span className="text-[11px] text-slate-400 leading-tight">
-                      Deep multi-turn semantic relationship extractor.
+                      Cloud semantic reasoning with API key.
                     </span>
                   </button>
                 </div>

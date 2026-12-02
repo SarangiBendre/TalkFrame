@@ -59,8 +59,76 @@ export class NLPExtractor {
     const attributeRes = this.tryAttributePattern(cleanText, existingNodes);
     if (attributeRes) return attributeRes;
 
+    const definitionRes = this.tryDefinitionPattern(cleanText, existingNodes);
+    if (definitionRes) return definitionRes;
+
     // Fallback: general entity association or topic sentence
     return this.fallbackTopicExtraction(cleanText, existingNodes);
+  }
+
+  /**
+   * 6. Definition / Functional Role Pattern
+   * e.g. "Vector embeddings are defined as numerical representations of semantic meaning"
+   */
+  private tryDefinitionPattern(
+    text: string,
+    existingNodes: ConceptNode[]
+  ): ExtractionResult | null {
+    const defRegex = /^([\w\s-]{2,40}?)\s+(?:is defined as|are defined as|refers to|acts as|serves as|means)\s+(.+)$/i;
+    const match = text.match(defRegex);
+    if (!match) return null;
+
+    const subj = this.cleanEntityName(match[1]);
+    const rawDesc = match[2].replace(/[,.;\s]+$/, '').trim();
+    const descWords = rawDesc.split(/\s+/).slice(0, 5).join(' ');
+    const obj = this.cleanEntityName(descWords);
+
+    if (!subj || !obj || this.isWeakWord(subj) || this.isWeakWord(obj)) return null;
+    if (subj.toLowerCase() === obj.toLowerCase()) return null;
+
+    const newNodes: ConceptNode[] = [];
+    const ts = Date.now();
+    let subjNode = existingNodes.find((n) => n.label.toLowerCase() === subj.toLowerCase());
+    if (!subjNode) {
+      subjNode = {
+        id: `def-${this.slugify(subj)}-${ts}`,
+        label: this.capitalizeWords(subj),
+        type: existingNodes.length === 0 ? 'root' : 'entity',
+        depth: existingNodes.length === 0 ? 0 : 1,
+        createdAt: ts,
+        color: '#6366f1',
+      };
+      newNodes.push(subjNode);
+    }
+
+    let objNode = existingNodes.find((n) => n.label.toLowerCase() === obj.toLowerCase());
+    if (!objNode) {
+      objNode = {
+        id: `def-${this.slugify(obj)}-${ts + 1}`,
+        label: this.capitalizeWords(obj),
+        type: 'property',
+        depth: subjNode.depth + 1,
+        createdAt: ts + 1,
+        color: '#22d3ee',
+      };
+      newNodes.push(objNode);
+    }
+
+    return {
+      nodes: newNodes,
+      edges: [
+        {
+          id: `edge-${subjNode.id}-${objNode.id}`,
+          source: subjNode.id,
+          target: objNode.id,
+          relationType: 'attribute',
+          label: 'defined as',
+        },
+      ],
+      detectedPattern: 'definition',
+      matchedPhrases: [subj, obj],
+      explanation: `Extracted definition: ${subj} -> ${obj}`,
+    };
   }
 
   /**
@@ -747,10 +815,11 @@ export class NLPExtractor {
 
   private isWeakWord(word: string): boolean {
     const stopWords = new Set([
-      'it', 'they', 'them', 'this', 'that', 'these', 'those', 'there',
+      'it', 'they', 'them', 'this', 'that', 'these', 'those', 'there', 'here',
       'something', 'things', 'stuff', 'way', 'ways', 'point', 'points',
       'concept', 'idea', 'fact', 'case', 'one', 'two', 'other', 'another',
-      'very', 'much', 'more', 'less', 'which', 'what', 'who', 'how',
+      'very', 'much', 'more', 'less', 'which', 'what', 'who', 'how', 'when',
+      'where', 'today', 'yesterday', 'currently', 'usually', 'however', 'yes', 'ok',
     ]);
     return stopWords.has(word.toLowerCase().trim());
   }

@@ -9,9 +9,13 @@ import type {
   NodeType,
   UserProfile,
   LectureHistoryItem,
+  EngineMode,
 } from './types';
 import { speechEngine } from './services/speechService';
 import { nlpExtractor } from './services/nlpExtractor';
+import { personalLLM } from './services/personalLLM';
+import { ragService } from './services/ragService';
+import { documentParser, DocumentParseError } from './services/documentParser';
 import { geminiService } from './services/geminiService';
 import { exportService } from './services/exportService';
 import { persistenceService } from './services/persistenceService';
@@ -33,6 +37,7 @@ import { LandingPage } from './components/LandingPage';
 import { AuthPage } from './components/AuthPage';
 import { AdminPortal } from './components/AdminPortal';
 import { HistoryModal } from './components/HistoryModal';
+import { KnowledgeBaseModal } from './components/KnowledgeBaseModal';
 import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
 import { Lock } from 'lucide-react';
 
@@ -92,13 +97,15 @@ export function App() {
   const simTimeoutRef = useRef<any>(null);
 
   // Engine & Modals
-  const [engineMode, setEngineMode] = useState<'local' | 'gemini'>(
-    geminiService.hasApiKey() ? 'gemini' : 'local'
+  const [engineMode, setEngineMode] = useState<EngineMode>(
+    geminiService.hasApiKey() ? 'gemini' : 'personal-llm'
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [isAddNodeOpen, setIsAddNodeOpen] = useState<boolean>(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState<boolean>(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
+  const [isKnowledgeBaseOpen, setIsKnowledgeBaseOpen] = useState<boolean>(false);
+  const [ragDocCount, setRagDocCount] = useState<number>(() => ragService.getDocuments().length);
   const [targetParentIdForAdd, setTargetParentIdForAdd] = useState<string | undefined>(undefined);
 
   // Synchronize ref states for asynchronous speech callbacks
@@ -144,15 +151,21 @@ export function App() {
     }
   }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle]);
 
-  // Subscribe to Authentication and Role changes
+  // Subscribe to Authentication and RAG updates
   useEffect(() => {
-    const unsub = authService.subscribe((user) => {
+    const unsubAuth = authService.subscribe((user) => {
       setCurrentUser(user);
       if (!user) {
         setActiveView('landing');
       }
     });
-    return unsub;
+    const unsubRag = ragService.subscribe(() => {
+      setRagDocCount(ragService.getDocuments().length);
+    });
+    return () => {
+      unsubAuth();
+      unsubRag();
+    };
   }, []);
 
   /**
@@ -190,11 +203,18 @@ export function App() {
           try {
             result = await geminiService.extractWithGemini(text, nodesRef.current, edgesRef.current);
           } catch (e) {
-            console.warn('Gemini extraction failed, falling back to local NLP:', e);
+            console.warn('Gemini extraction failed, falling back to Personal LLM:', e);
           }
         }
 
-        // Fallback or default to local high-speed NLP rule engine
+        // Primary trained local engine: Personal MindLinks LLM + RAG
+        if (!result && engineModeRef.current !== 'local') {
+          result = personalLLM.generateVisualization(text, nodesRef.current, edgesRef.current, {
+            useRag: true,
+          });
+        }
+
+        // Deterministic rule-only fallback
         if (!result) {
           result = nlpExtractor.extract(text, nodesRef.current, edgesRef.current);
         }
@@ -519,6 +539,77 @@ export function App() {
     }
   }, [processSentence, currentUser]);
 
+  // Visualize text directly from Document Upload or RAG search
+  const handleVisualizeDocumentText = useCallback(
+    (docText: string, sourceLabel: string) => {
+      if (!docText.trim()) return;
+      setHistory((prev) => [...prev.slice(-15), { nodes: nodesRef.current, edges: edgesRef.current }]);
+      const result = personalLLM.generateVisualization(
+        docText,
+        nodesRef.current,
+        edgesRef.current,
+        { useRag: true, queryHint: sourceLabel }
+      );
+
+      if (result.nodes.length > 0 || result.edges.length > 0) {
+        setNodes((currentNodes) => {
+          const merged = [...currentNodes];
+          result.nodes.forEach((newNode) => {
+            const idx = merged.findIndex(
+              (n) => n.id === newNode.id || n.label.toLowerCase() === newNode.label.toLowerCase()
+            );
+            if (idx >= 0) merged[idx] = { ...merged[idx], ...newNode };
+            else merged.push(newNode);
+          });
+          return merged;
+        });
+
+        setEdges((currentEdges) => {
+          const merged = [...currentEdges];
+          result.edges.forEach((newEdge) => {
+            const exists = merged.some(
+              (e) => e.source === newEdge.source && e.target === newEdge.target
+            );
+            if (!exists) merged.push(newEdge);
+          });
+          return merged;
+        });
+
+        toastService.success(
+          'Document Visualized',
+          `Mapped ${result.nodes.length} concepts from "${sourceLabel}".`
+        );
+      } else {
+        toastService.info('No New Concepts', `Could not isolate distinct concepts from "${sourceLabel}".`);
+      }
+    },
+    []
+  );
+
+  // Direct Canvas File Drop (PDF, Word, PPTX, TXT, MD)
+  const handleStudioFileDrop = useCallback(
+    async (e: React.DragEvent<HTMLElement>) => {
+      if (!e.dataTransfer?.files || e.dataTransfer.files.length === 0) return;
+      e.preventDefault();
+      try {
+        for (const file of Array.from(e.dataTransfer.files)) {
+          const parsed = await documentParser.parseFile(file);
+          ragService.indexDocument(parsed);
+          handleVisualizeDocumentText(parsed.text, parsed.fileName);
+        }
+      } catch (err) {
+        const msg =
+          err instanceof DocumentParseError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : 'Could not read dropped file.';
+        toastService.error('Document Upload Failed', msg);
+      }
+    },
+    [handleVisualizeDocumentText]
+  );
+
   // Restore past session from Lecture History
   const handleRestoreSession = useCallback((session: LectureHistoryItem) => {
     setNodes(session.nodes);
@@ -777,6 +868,8 @@ export function App() {
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenAssistant={() => setIsAssistantOpen(true)}
+        onOpenKnowledgeBase={() => setIsKnowledgeBaseOpen(true)}
+        ragDocCount={ragDocCount}
         onOpenAuth={() => {
           setAuthMode('login');
           navigateToView('auth', 'Opening Account Switcher...');
@@ -818,8 +911,16 @@ export function App() {
           />
         )}
 
-        {/* Live Visual Canvas */}
-        <main className="flex-1 h-full relative overflow-hidden">
+        {/* Live Visual Canvas (Supports dragging PDF, DOCX, PPTX, TXT directly onto board) */}
+        <main
+          className="flex-1 h-full relative overflow-hidden"
+          onDragOver={(e) => {
+            if (e.dataTransfer?.types?.includes('Files')) {
+              e.preventDefault();
+            }
+          }}
+          onDrop={handleStudioFileDrop}
+        >
           <ConceptCanvas
             nodes={nodes}
             edges={edges}
@@ -918,7 +1019,16 @@ export function App() {
           toastService.info('Fit View', 'Canvas centered on screen');
         }}
         onChangeLayout={(mode) => setLayoutMode(mode)}
+        onOpenKnowledgeBase={() => setIsKnowledgeBaseOpen(true)}
+        canvasNodes={nodes}
         nodeCount={nodes.length}
+      />
+
+      {/* Document Upload, RAG Knowledge Base & Personal LLM Trainer Modal */}
+      <KnowledgeBaseModal
+        isOpen={isKnowledgeBaseOpen}
+        onClose={() => setIsKnowledgeBaseOpen(false)}
+        onVisualizeText={handleVisualizeDocumentText}
       />
 
       {/* Manual Concept Node Insertion Modal */}
