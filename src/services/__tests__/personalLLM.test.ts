@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { personalLLM } from '../personalLLM';
 import { ragService } from '../ragService';
+import { layoutEngine } from '../layoutEngine';
 
 describe('PersonalMindLinksLLM (Training, Visualization & RAG Negative/Positive Tests)', () => {
   beforeEach(() => {
@@ -144,6 +145,19 @@ describe('PersonalMindLinksLLM (Training, Visualization & RAG Negative/Positive 
 
       // Standalone upload must NOT attach edges onto unrelated existing root "Cloud Computing"
       expect(viz.edges.some((e) => e.source === 'root-unrelated')).toBe(false);
+    });
+
+    it('never duplicates comparison nodes when LayoutEngine lays out synthesized contrast graphs', () => {
+      const chat = personalLLM.chatWithAssistant('Compare SQL vs NoSQL', []);
+      expect(chat.visualizableText).toBeTruthy();
+
+      const graph = personalLLM.generateVisualization(chat.visualizableText!, [], []);
+      const layout = layoutEngine.calculateLayout(graph.nodes, graph.edges, 'auto');
+
+      const ids = layout.nodes.map((n) => n.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(layout.nodes.some((n) => /Relational SQL/i.test(n.label))).toBe(true);
+      expect(layout.nodes.filter((n) => /^NOSQL$/i.test(n.label))).toHaveLength(1);
     });
   });
 

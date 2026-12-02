@@ -148,8 +148,15 @@ export class LayoutEngine {
       return this.calculateDagreLayout(nodes, edges, 'TB');
     }
 
-    const columnAChildren = this.findChildren(entityA.id, nodes, edges);
-    const columnBChildren = this.findChildren(entityB.id, nodes, edges);
+    const columnAChildren = this.findChildren(entityA.id, nodes, edges).filter(
+      (c) => c.id !== entityB.id && c.id !== entityA.id
+    );
+    const columnBChildren = this.findChildren(entityB.id, nodes, edges).filter(
+      (c) =>
+        c.id !== entityA.id &&
+        c.id !== entityB.id &&
+        !columnAChildren.some((a) => a.id === c.id)
+    );
     const otherNodes = nodes.filter(
       (n) =>
         n.id !== entityA.id &&
@@ -251,7 +258,9 @@ export class LayoutEngine {
   }
 
   private findChildren(parentId: string, nodes: ConceptNode[], edges: ConceptEdge[]): ConceptNode[] {
-    const childIds = edges.filter((e) => e.source === parentId).map((e) => e.target);
+    const childIds = edges
+      .filter((e) => e.source === parentId && e.relationType !== 'comparison')
+      .map((e) => e.target);
     return nodes.filter((n) => childIds.includes(n.id));
   }
 
