@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { KnowledgeBaseModal } from '../KnowledgeBaseModal';
+import { TeachingAssistant } from '../TeachingAssistant';
 import { ragService } from '../../services/ragService';
 import { personalLLM } from '../../services/personalLLM';
 
@@ -122,5 +123,45 @@ describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert').textContent).toContain('Enter a topic or question');
     });
+  });
+
+  it('Positive: routes uploaded-doc questions containing "pipeline" to RAG instead of hardcoded template', async () => {
+    ragService.indexDocument({
+      fileName: 'rag-pipeline.md',
+      format: 'md',
+      fileSizeBytes: 180,
+      text: 'The document parser ingests files. The TF-IDF pipeline ranks matching chunks locally.',
+      pageCount: 1,
+      wordCount: 14,
+      sections: [
+        {
+          title: 'Pipeline',
+          content: 'The document parser ingests files. The TF-IDF pipeline ranks matching chunks locally.',
+          indexLabel: 'Section 1',
+        },
+      ],
+    });
+
+    const onGenerateFromText = vi.fn();
+    render(
+      <TeachingAssistant
+        isOpen={true}
+        onClose={vi.fn()}
+        onGenerateFromText={onGenerateFromText}
+        onClearCanvas={vi.fn()}
+        onFitView={vi.fn()}
+        onChangeLayout={vi.fn()}
+        nodeCount={0}
+      />
+    );
+
+    const input = screen.getByPlaceholderText(/Ask assistant anything/i);
+    fireEvent.change(input, { target: { value: 'How does the pipeline work?' } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      expect(screen.getByText(/rag-pipeline\.md/i)).toBeTruthy();
+    });
+    expect(onGenerateFromText).not.toHaveBeenCalled();
   });
 });

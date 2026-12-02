@@ -119,13 +119,13 @@ export const TeachingAssistant: React.FC<TeachingAssistantProps> = ({
           "3. **Database Paradigms: SQL vs NoSQL vs Graph** (Taxonomy)\n\n" +
           "You can also use the **Generator** tab above or upload PDF, Word, and PowerPoint files for RAG visualization!";
         quickPrompts = ['Generate Database concept map', 'Generate ML pipeline'];
-      } else if (lower.includes('database') || lower.includes('sql')) {
+      } else if (lower.includes('generate database') || lower === 'database' || lower === 'sql') {
         replyText =
           "I've generated a Database Architecture concept framework for your canvas!";
         onGenerateFromText(
           "There are 2 main types of database: relational databases and non-relational databases. Relational databases use SQL schema, whereas non-relational databases use flexible document stores."
         );
-      } else if (lower.includes('ml') || lower.includes('pipeline')) {
+      } else if (lower.includes('generate ml') || lower === 'ml pipeline') {
         replyText = "Generated an End-to-End Machine Learning Pipeline diagram for you!";
         onGenerateFromText(
           "First we ingest raw data, then we preprocess features, then we train neural network weights, and finally we evaluate accuracy."
