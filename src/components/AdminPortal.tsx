@@ -90,9 +90,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [logSearch, setLogSearch] = useState<string>('');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  const refreshAll = () => {
+  React.useEffect(() => {
+    if (authService.getAccessToken()) {
+      authService.fetchAdminUsers().then(setUsers).catch(() => {});
+    }
+  }, []);
+
+  const refreshAll = async () => {
     setIsRefreshing(true);
-    setUsers(authService.getAllUsers());
+    if (authService.getAccessToken()) {
+      try {
+        const remoteUsers = await authService.fetchAdminUsers();
+        setUsers(remoteUsers);
+      } catch {
+        setUsers(authService.getAllUsers());
+      }
+    } else {
+      setUsers(authService.getAllUsers());
+    }
     setLectures(historyService.getAllHistory());
     setLogs(logger.getRecentLogs());
     setTimeout(() => setIsRefreshing(false), 320);
@@ -140,17 +155,28 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       return matchesLevel && matchesContext && matchesQuery;
     });
 
-  const handleCreateUser = (e: React.FormEvent) => {
+  const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setUserError(null);
     try {
-      const created = authService.createUserByAdmin({
-        name: newUserName,
-        email: newUserEmail,
-        role: newUserRole,
-        institution: newUserInstitution,
-      });
-      setUsers(authService.getAllUsers());
+      const created = authService.getAccessToken()
+        ? await authService.createAdminUser({
+            name: newUserName,
+            email: newUserEmail,
+            role: newUserRole,
+            institution: newUserInstitution,
+          })
+        : authService.createUserByAdmin({
+            name: newUserName,
+            email: newUserEmail,
+            role: newUserRole,
+            institution: newUserInstitution,
+          });
+      if (authService.getAccessToken()) {
+        setUsers(await authService.fetchAdminUsers());
+      } else {
+        setUsers(authService.getAllUsers());
+      }
       setNewUserName('');
       setNewUserEmail('');
       setNewUserInstitution('');
@@ -161,21 +187,28 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
-  const handleToggleRole = (user: UserProfile) => {
+  const handleToggleRole = async (user: UserProfile) => {
     const nextRole: UserRole = user.role === 'admin' ? 'user' : 'admin';
-    authService.updateUserRole(user.id, nextRole);
-    setUsers(authService.getAllUsers());
+    if (authService.getAccessToken()) {
+      await authService.updateUserRoleApi(user.id, nextRole);
+      setUsers(await authService.fetchAdminUsers());
+    } else {
+      authService.updateUserRole(user.id, nextRole);
+      setUsers(authService.getAllUsers());
+    }
     toastService.info('Role Updated', `${user.name} is now ${nextRole === 'admin' ? 'Administrator' : 'Educator'}.`);
   };
 
-  const handleToggleStatus = (user: UserProfile) => {
+  const handleToggleStatus = async (user: UserProfile) => {
     if (user.id === DEFAULT_USERS.admin.id) {
       toastService.warning('Protected Account', 'Root administrator account cannot be suspended.');
       return;
     }
-    const updated = authService.toggleUserStatus(user.id);
+    const updated = authService.getAccessToken()
+      ? await authService.toggleUserStatusApi(user.id)
+      : authService.toggleUserStatus(user.id);
     if (updated) {
-      setUsers(authService.getAllUsers());
+      setUsers(authService.getAccessToken() ? await authService.fetchAdminUsers() : authService.getAllUsers());
       toastService.info(
         'Account Status Updated',
         `${updated.name} is now ${updated.status === 'suspended' ? 'Suspended' : 'Active'}.`
@@ -183,13 +216,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
-  const handleDeleteUser = (user: UserProfile) => {
+  const handleDeleteUser = async (user: UserProfile) => {
     if (user.id === DEFAULT_USERS.admin.id || user.id === currentUser.id) {
       toastService.warning('Protected Account', 'You cannot delete the active or root administrator.');
       return;
     }
-    if (authService.deleteUser(user.id)) {
-      setUsers(authService.getAllUsers());
+    const ok = authService.getAccessToken()
+      ? await authService.deleteUserApi(user.id)
+      : authService.deleteUser(user.id);
+    if (ok) {
+      setUsers(authService.getAccessToken() ? await authService.fetchAdminUsers() : authService.getAllUsers());
       toastService.info('Account Removed', `Removed ${user.email}.`);
     }
   };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { authService, DEFAULT_USERS } from '../services/authService';
+import { authService } from '../services/authService';
 import type { UserProfile } from '../types';
 import { BrandLogo } from './BrandLogo';
 import {
@@ -18,6 +18,9 @@ import {
   AlertCircle,
   ArrowLeft,
   Loader2,
+  KeyRound,
+  ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 
 interface AuthPageProps {
@@ -33,7 +36,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   onCancelToWorkspace,
   initialMode = 'login',
 }) => {
-  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(initialMode);
   const [name, setName] = useState<string>('');
   const [institution, setInstitution] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -43,23 +46,122 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [submittingState, setSubmittingState] = useState<'form' | 'demo' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Forgot-password Email OTP state
+  const [forgotStep, setForgotStep] = useState<'email' | 'otp' | 'new-password'>('email');
+  const [otpCode, setOtpCode] = useState<string>('');
+  const [resetToken, setResetToken] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState<string>('');
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState<number>(0);
+
   useEffect(() => {
     setMode(initialMode);
     setError(null);
+    setOtpNotice(null);
+    setDevOtpHint(null);
   }, [initialMode]);
 
-  const isSignUp = mode === 'signup';
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
-  const handleModeSwitch = (nextMode: 'login' | 'signup') => {
+  const isSignUp = mode === 'signup';
+  const isForgot = mode === 'forgot';
+
+  const handleModeSwitch = (nextMode: 'login' | 'signup' | 'forgot') => {
     if (submittingState) return;
     setMode(nextMode);
     setError(null);
+    setOtpNotice(null);
+    setDevOtpHint(null);
+    if (nextMode === 'forgot') {
+      setForgotStep('email');
+      setOtpCode('');
+      setResetToken('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingState) return;
     setError(null);
+    setOtpNotice(null);
+
+    if (isForgot) {
+      if (forgotStep === 'email') {
+        if (!email.trim()) {
+          setError('Please enter your registered email address.');
+          return;
+        }
+        setSubmittingState('form');
+        try {
+          const res = await authService.requestForgotPasswordOtp(email);
+          setOtpNotice(res.message);
+          setDevOtpHint(
+            res.devOtpPreview
+              ? `Dev Mailer Code: ${res.devOtpPreview}${res.previewUrl ? ` • Preview: ${res.previewUrl}` : ''}`
+              : res.previewUrl
+                ? `Ethereal Email Preview: ${res.previewUrl}`
+                : null
+          );
+          setForgotStep('otp');
+          setResendCooldown(30);
+        } catch (err: any) {
+          setError(err?.message || 'Could not dispatch OTP email.');
+        } finally {
+          setSubmittingState(null);
+        }
+        return;
+      }
+
+      if (forgotStep === 'otp') {
+        if (!/^\d{6}$/.test(otpCode.trim())) {
+          setError('Please enter the 6-digit numeric OTP from your email.');
+          return;
+        }
+        setSubmittingState('form');
+        try {
+          const verified = await authService.verifyEmailOtp(email, otpCode.trim(), 'forgot-password');
+          setResetToken(verified.resetToken);
+          setOtpNotice('OTP verified! Enter a new password below.');
+          setDevOtpHint(null);
+          setForgotStep('new-password');
+        } catch (err: any) {
+          setError(err?.message || 'Invalid or expired OTP code.');
+        } finally {
+          setSubmittingState(null);
+        }
+        return;
+      }
+
+      if (newPassword.length < 6) {
+        setError('New password must be at least 6 characters long.');
+        return;
+      }
+      if (newPassword !== confirmNewPassword) {
+        setError('New passwords do not match.');
+        return;
+      }
+      setSubmittingState('form');
+      try {
+        const user = await authService.resetPasswordWithOtp({
+          resetToken,
+          newPassword,
+        });
+        onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
+      } catch (err: any) {
+        setError(err?.message || 'Unable to reset password.');
+      } finally {
+        setSubmittingState(null);
+      }
+      return;
+    }
 
     if (!email.trim()) {
       setError('Please enter your email address.');
@@ -71,8 +173,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         setError('Please enter your full name.');
         return;
       }
-      if (password.length < 4) {
-        setError('Password must be at least 4 characters long.');
+      if (password.length < 6) {
+        setError('Password must be at least 6 characters long.');
         return;
       }
       if (password !== confirmPassword) {
@@ -81,16 +183,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       }
 
       setSubmittingState('form');
-      setTimeout(() => {
-        try {
-          const user = authService.signUp(name, email, password, 'user', institution);
-          setSubmittingState(null);
-          onSuccess(user, 'studio');
-        } catch (err: any) {
-          setSubmittingState(null);
-          setError(err?.message || 'Unable to create account.');
-        }
-      }, 320);
+      try {
+        const user = await authService.signUpWithJwt(name, email, password, institution);
+        onSuccess(user, 'studio');
+      } catch (err: any) {
+        setError(err?.message || 'Unable to create account.');
+      } finally {
+        setSubmittingState(null);
+      }
       return;
     }
 
@@ -100,27 +200,44 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
 
     setSubmittingState('form');
-    setTimeout(() => {
-      try {
-        const user = authService.signIn(email, password);
-        setSubmittingState(null);
-        onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
-      } catch (err: any) {
-        setSubmittingState(null);
-        setError(err?.message || 'Sign in failed.');
-      }
-    }, 320);
+    try {
+      const user = await authService.signInWithJwt(email, password);
+      onSuccess(user, user.role === 'admin' ? 'admin' : 'studio');
+    } catch (err: any) {
+      setError(err?.message || 'Sign in failed.');
+    } finally {
+      setSubmittingState(null);
+    }
   };
 
-  const handleDemoLogin = () => {
+  const handleResendForgotOtp = async () => {
+    if (resendCooldown > 0 || submittingState) return;
+    setError(null);
+    setSubmittingState('form');
+    try {
+      const res = await authService.requestForgotPasswordOtp(email);
+      setOtpNotice('Sent a fresh 6-digit OTP to your email.');
+      setDevOtpHint(res.devOtpPreview ? `Dev Mailer Code: ${res.devOtpPreview}` : null);
+      setResendCooldown(30);
+    } catch (err: any) {
+      setError(err?.message || 'Could not resend OTP.');
+    } finally {
+      setSubmittingState(null);
+    }
+  };
+
+  const handleDemoLogin = async () => {
     if (submittingState) return;
     setError(null);
     setSubmittingState('demo');
-    setTimeout(() => {
-      const user = authService.signIn(DEFAULT_USERS.user.email, 'password');
-      setSubmittingState(null);
+    try {
+      const user = await authService.demoSignInWithJwt();
       onSuccess(user, 'studio');
-    }, 300);
+    } catch (err: any) {
+      setError(err?.message || 'Demo workspace sign-in failed.');
+    } finally {
+      setSubmittingState(null);
+    }
   };
 
   return (
@@ -228,109 +345,240 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               {/* Heading */}
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {isSignUp ? 'Create your account' : 'Sign in to MindLinks.ai'}
+                  {isForgot
+                    ? 'Reset your password'
+                    : isSignUp
+                      ? 'Create your account'
+                      : 'Sign in to MindLinks.ai'}
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  {isSignUp
-                    ? 'Enter your details below to get started.'
-                    : 'Enter your email and password to continue.'}
+                  {isForgot
+                    ? forgotStep === 'email'
+                      ? 'Enter your email to receive a 6-digit verification OTP.'
+                      : forgotStep === 'otp'
+                        ? `Enter the 6-digit OTP sent to ${email}.`
+                        : 'Set a strong new password (minimum 6 characters).'
+                    : isSignUp
+                      ? 'Enter your details below to get started.'
+                      : 'Enter your email and password to continue.'}
                 </p>
               </div>
 
-              {/* Unified Auth Form */}
+              {/* Unified Auth & OTP Reset Form */}
               <form onSubmit={handleSubmit} className="space-y-3.5">
-                {isSignUp && (
+                {isForgot ? (
                   <>
+                    {forgotStep === 'email' && (
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-300">Registered Email</label>
+                        <div className="relative">
+                          <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                          <input
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="name@domain.com"
+                            required
+                            className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {forgotStep === 'otp' && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-semibold text-slate-300">6-Digit Email OTP</label>
+                          <button
+                            type="button"
+                            disabled={resendCooldown > 0 || !!submittingState}
+                            onClick={handleResendForgotOtp}
+                            className="text-[11px] font-semibold text-cyan-400 hover:underline disabled:text-slate-500 flex items-center gap-1"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>{resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}</span>
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={otpCode}
+                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="123456"
+                            required
+                            className="w-full text-sm py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-cyan-300 tracking-[0.35em] font-bold placeholder:text-slate-600 placeholder:tracking-normal outline-none focus:border-cyan-500 transition font-mono"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {forgotStep === 'new-password' && (
+                      <>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-300">New Password</label>
+                          <div className="relative">
+                            <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type={showPassword ? 'text' : 'password'}
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              placeholder="Minimum 6 characters"
+                              required
+                              className="w-full text-xs py-2.5 px-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((s) => !s)}
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              className="absolute right-2.5 top-2 text-slate-400 hover:text-white p-0.5 transition"
+                            >
+                              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-300">Confirm New Password</label>
+                          <div className="relative">
+                            <ShieldCheck className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type={showPassword ? 'text' : 'password'}
+                              value={confirmNewPassword}
+                              onChange={(e) => setConfirmNewPassword(e.target.value)}
+                              placeholder="Re-enter new password"
+                              required
+                              className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
+                            />
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {otpNotice && (
+                      <div className="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-200 text-xs flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>{otpNotice}</span>
+                      </div>
+                    )}
+
+                    {devOtpHint && (
+                      <div className="p-2.5 rounded-xl bg-cyan-950/50 border border-cyan-500/40 text-cyan-200 text-[11px] font-mono break-all">
+                        {devOtpHint}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {isSignUp && (
+                      <>
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-300">Full Name</label>
+                          <div className="relative">
+                            <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type="text"
+                              value={name}
+                              onChange={(e) => setName(e.target.value)}
+                              placeholder="Full name"
+                              required
+                              className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-300">
+                            Organization <span className="text-slate-500 font-normal">(Optional)</span>
+                          </label>
+                          <div className="relative">
+                            <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type="text"
+                              value={institution}
+                              onChange={(e) => setInstitution(e.target.value)}
+                              placeholder="School or organization"
+                              className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition"
+                            />
+                          </div>
+                        </div>
+                      </>
+                    )}
+
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-300">Full Name</label>
+                      <label className="text-xs font-semibold text-slate-300">Email Address</label>
                       <div className="relative">
-                        <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                        <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                         <input
-                          type="text"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="Full name"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="name@domain.com"
                           required
-                          className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition"
+                          className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-300">
-                        Organization <span className="text-slate-500 font-normal">(Optional)</span>
-                      </label>
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold text-slate-300">Password</label>
+                        {!isSignUp && (
+                          <button
+                            type="button"
+                            onClick={() => handleModeSwitch('forgot')}
+                            className="text-[11px] font-semibold text-cyan-400 hover:underline"
+                          >
+                            Forgot password?
+                          </button>
+                        )}
+                      </div>
                       <div className="relative">
-                        <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                        <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                         <input
-                          type="text"
-                          value={institution}
-                          onChange={(e) => setInstitution(e.target.value)}
-                          placeholder="School or organization"
-                          className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition"
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Enter your password"
+                          required
+                          className="w-full text-xs py-2.5 px-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((s) => !s)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-2.5 top-2 text-slate-400 hover:text-white p-0.5 transition"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
                       </div>
                     </div>
+
+                    {isSignUp && (
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-slate-300">Confirm Password</label>
+                        <div className="relative">
+                          <CheckCircle2 className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Re-enter your password"
+                            required
+                            className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Email Address</label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@domain.com"
-                      required
-                      className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Password</label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
-                      required
-                      className="w-full text-xs py-2.5 px-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((s) => !s)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-2 text-slate-400 hover:text-white p-0.5 transition"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {isSignUp && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-300">Confirm Password</label>
-                    <div className="relative">
-                      <CheckCircle2 className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter your password"
-                        required
-                        className="w-full text-xs py-2.5 px-3 pl-9 bg-slate-950 border border-slate-700/80 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 transition font-mono"
-                      />
-                    </div>
-                  </div>
-                )}
-
                 {error && (
-                  <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2">
+                  <div
+                    role="alert"
+                    className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2"
+                  >
                     <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
                     <span>{error}</span>
                   </div>
@@ -344,7 +592,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   {submittingState === 'form' ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{isSignUp ? 'Creating Account...' : 'Signing In...'}</span>
+                      <span>Please wait...</span>
+                    </>
+                  ) : isForgot ? (
+                    <>
+                      <KeyRound className="w-4 h-4" />
+                      <span>
+                        {forgotStep === 'email'
+                          ? 'Send Verification OTP'
+                          : forgotStep === 'otp'
+                            ? 'Verify Email OTP'
+                            : 'Reset Password & Sign In'}
+                      </span>
                     </>
                   ) : (
                     <>
@@ -353,6 +612,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </>
                   )}
                 </button>
+
+                {isForgot && (
+                  <button
+                    type="button"
+                    onClick={() => handleModeSwitch('login')}
+                    className="w-full py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition"
+                  >
+                    Back to Sign In
+                  </button>
+                )}
               </form>
 
               {/* Standard User Demo Preview Only (No admin or private account details exposed) */}

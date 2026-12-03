@@ -3,6 +3,16 @@ import { logger } from './logger';
 
 const STORAGE_KEY = 'talkframe_auth_user';
 const DIRECTORY_KEY = 'mindlinks_users_directory';
+const ACCESS_TOKEN_KEY = 'mindlinks_jwt_access_token';
+const REFRESH_TOKEN_KEY = 'mindlinks_jwt_refresh_token';
+
+export interface OtpDispatchResponse {
+  ok: boolean;
+  message: string;
+  deliveryMode?: string;
+  previewUrl?: string | null;
+  devOtpPreview?: string;
+}
 
 export const DEFAULT_USERS: Record<UserRole, UserProfile> = {
   user: {
@@ -272,10 +282,293 @@ export class AuthService {
 
   public signOut(): void {
     const email = this.currentUser?.email;
+    this.clearTokens();
     this.setCurrentUser(null);
     if (email) {
       logger.info('AuthService', `User signed out: ${email}`);
     }
+  }
+
+  public getAccessToken(): string | null {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    try {
+      return localStorage.getItem(ACCESS_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  public getRefreshToken(): string | null {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    try {
+      return localStorage.getItem(REFRESH_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  private saveTokens(accessToken?: string, refreshToken?: string): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      if (accessToken) localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+      if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    } catch (e) {
+      console.warn('Failed to persist JWT tokens', e);
+    }
+  }
+
+  private clearTokens(): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+    } catch {
+      // Ignore storage cleanup error
+    }
+  }
+
+  private async apiRequest<T = any>(
+    endpoint: string,
+    options: RequestInit & { skipAuth?: boolean; retryOn401?: boolean } = {}
+  ): Promise<T> {
+    const { skipAuth = false, retryOn401 = true, ...fetchOpts } = options;
+    const headers = new Headers(fetchOpts.headers || {});
+    if (!headers.has('Content-Type') && fetchOpts.body) {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (!skipAuth) {
+      const token = this.getAccessToken();
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+    }
+
+    const res = await fetch(endpoint, { ...fetchOpts, headers });
+    if (res.status === 401 && !skipAuth && retryOn401) {
+      const refreshed = await this.refreshAccessToken();
+      if (refreshed) {
+        return this.apiRequest<T>(endpoint, { ...options, retryOn401: false });
+      }
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || `Request failed (${res.status})`);
+    }
+    return data as T;
+  }
+
+  private async refreshAccessToken(): Promise<boolean> {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) return false;
+    try {
+      const res = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (data?.accessToken && data?.user) {
+        this.saveTokens(data.accessToken, data.refreshToken);
+        this.setCurrentUser(data.user);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  public async verifyAndRefreshSession(): Promise<UserProfile | null> {
+    const token = this.getAccessToken();
+    if (!token) return this.currentUser;
+    try {
+      const data = await this.apiRequest<{ user: UserProfile }>('/api/auth/me');
+      if (data?.user) {
+        this.setCurrentUser(data.user);
+        return data.user;
+      }
+      return null;
+    } catch {
+      this.signOut();
+      return null;
+    }
+  }
+
+  public async signInWithJwt(
+    email: string,
+    password: string,
+    preferredRole?: UserRole
+  ): Promise<UserProfile> {
+    const data = await this.apiRequest<{
+      accessToken: string;
+      refreshToken: string;
+      user: UserProfile;
+    }>('/api/auth/login', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email, password, preferredRole }),
+    });
+    this.saveTokens(data.accessToken, data.refreshToken);
+    this.setCurrentUser(data.user);
+    logger.info('AuthService', `JWT Sign-In succeeded for ${data.user.email} (${data.user.role})`);
+    return data.user;
+  }
+
+  public async signUpWithJwt(
+    name: string,
+    email: string,
+    password: string,
+    institution?: string
+  ): Promise<UserProfile> {
+    const data = await this.apiRequest<{
+      accessToken: string;
+      refreshToken: string;
+      user: UserProfile;
+    }>('/api/auth/signup', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ name, email, password, institution }),
+    });
+    this.saveTokens(data.accessToken, data.refreshToken);
+    this.setCurrentUser(data.user);
+    logger.info('AuthService', `JWT Sign-Up succeeded for ${data.user.email}`);
+    return data.user;
+  }
+
+  public async demoSignInWithJwt(): Promise<UserProfile> {
+    const data = await this.apiRequest<{
+      accessToken: string;
+      refreshToken: string;
+      user: UserProfile;
+    }>('/api/auth/demo', {
+      method: 'POST',
+      skipAuth: true,
+    });
+    this.saveTokens(data.accessToken, data.refreshToken);
+    this.setCurrentUser(data.user);
+    logger.info('AuthService', `Demo JWT session issued for ${data.user.email}`);
+    return data.user;
+  }
+
+  public async signOutWithJwt(): Promise<void> {
+    const token = this.getAccessToken();
+    if (token) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Offline/dev server stopped — proceed with local sign-out
+      }
+    }
+    this.signOut();
+  }
+
+  public async requestForgotPasswordOtp(email: string): Promise<OtpDispatchResponse> {
+    return this.apiRequest<OtpDispatchResponse>('/api/auth/forgot-password', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  public async verifyEmailOtp(
+    email: string,
+    otp: string,
+    purpose: 'forgot-password' | 'update-password' = 'forgot-password'
+  ): Promise<{ ok: boolean; resetToken: string; message: string }> {
+    return this.apiRequest('/api/auth/verify-otp', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ email, otp, purpose }),
+    });
+  }
+
+  public async resetPasswordWithOtp(params: {
+    resetToken?: string;
+    email?: string;
+    otp?: string;
+    newPassword: string;
+  }): Promise<UserProfile> {
+    const data = await this.apiRequest<{
+      accessToken: string;
+      refreshToken: string;
+      user: UserProfile;
+    }>('/api/auth/reset-password', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify(params),
+    });
+    this.saveTokens(data.accessToken, data.refreshToken);
+    this.setCurrentUser(data.user);
+    logger.info('AuthService', `Password reset via OTP for ${data.user.email}`);
+    return data.user;
+  }
+
+  public async requestUpdatePasswordOtp(currentPassword: string): Promise<OtpDispatchResponse> {
+    return this.apiRequest<OtpDispatchResponse>('/api/auth/update-password/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword }),
+    });
+  }
+
+  public async confirmUpdatePasswordWithOtp(
+    otp: string,
+    newPassword: string
+  ): Promise<UserProfile> {
+    const data = await this.apiRequest<{
+      accessToken: string;
+      refreshToken: string;
+      user: UserProfile;
+    }>('/api/auth/update-password/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ otp, newPassword }),
+    });
+    this.saveTokens(data.accessToken, data.refreshToken);
+    this.setCurrentUser(data.user);
+    logger.info('AuthService', `Password updated via email OTP for ${data.user.email}`);
+    return data.user;
+  }
+
+  public async fetchAdminUsers(): Promise<UserProfile[]> {
+    const data = await this.apiRequest<{ users: UserProfile[] }>('/api/admin/users');
+    return data.users;
+  }
+
+  public async createAdminUser(params: {
+    name: string;
+    email: string;
+    role: UserRole;
+    institution?: string;
+  }): Promise<UserProfile> {
+    const data = await this.apiRequest<{ user: UserProfile }>('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+    return data.user;
+  }
+
+  public async updateUserRoleApi(userId: string, role: UserRole): Promise<UserProfile> {
+    const data = await this.apiRequest<{ user: UserProfile }>(`/api/admin/users/${userId}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    });
+    return data.user;
+  }
+
+  public async toggleUserStatusApi(userId: string): Promise<UserProfile> {
+    const data = await this.apiRequest<{ user: UserProfile }>(`/api/admin/users/${userId}/status`, {
+      method: 'PATCH',
+    });
+    return data.user;
+  }
+
+  public async deleteUserApi(userId: string): Promise<boolean> {
+    await this.apiRequest(`/api/admin/users/${userId}`, { method: 'DELETE' });
+    return true;
   }
 
   private setCurrentUser(user: UserProfile | null) {

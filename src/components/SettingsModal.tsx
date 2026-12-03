@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { geminiService } from '../services/geminiService';
+import { authService } from '../services/authService';
 import { logger } from '../services/logger';
 import type { EngineMode, LayoutMode, UserRole } from '../types';
 import {
   X,
   Key,
+  KeyRound,
   Cpu,
   Sparkles,
   Sliders,
@@ -17,10 +19,14 @@ import {
   Gauge,
   Layers,
   Shield,
+  ShieldCheck,
   Activity,
   User,
   Database,
   Terminal,
+  Lock,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 
 interface SettingsModalProps {
@@ -51,11 +57,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClearCanvas,
 }) => {
   const isAdmin = userRole === 'admin';
-  const [activeTab, setActiveTab] = useState<'user-voice' | 'user-canvas' | 'admin-system' | 'admin-ai'>('user-voice');
+  const [activeTab, setActiveTab] = useState<'user-voice' | 'user-canvas' | 'user-security' | 'admin-system' | 'admin-ai'>('user-voice');
   const [apiKey, setApiKey] = useState<string>(geminiService.getApiKey());
   const [showKey, setShowKey] = useState<boolean>(false);
   const [savedSuccess, setSavedSuccess] = useState<boolean>(false);
   const [logsExported, setLogsExported] = useState<boolean>(false);
+
+  // Security / Update Password via Email OTP state
+  const [secStep, setSecStep] = useState<'verify-current' | 'enter-otp'>('verify-current');
+  const [currentPassword, setCurrentPassword] = useState<string>('');
+  const [secOtp, setSecOtp] = useState<string>('');
+  const [secNewPassword, setSecNewPassword] = useState<string>('');
+  const [secConfirmPassword, setSecConfirmPassword] = useState<string>('');
+  const [secLoading, setSecLoading] = useState<boolean>(false);
+  const [secError, setSecError] = useState<string | null>(null);
+  const [secSuccess, setSecSuccess] = useState<string | null>(null);
+  const [secDevOtpHint, setSecDevOtpHint] = useState<string | null>(null);
 
   // Fallback to user tab if role is switched to non-admin while viewing admin tabs
   React.useEffect(() => {
@@ -185,6 +202,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             >
               <Palette className="w-3.5 h-3.5" />
               <span>Canvas Styling</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('user-security')}
+              className={`py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                activeTab === 'user-security'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+              }`}
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Security</span>
             </button>
 
             {/* Admin Tabs (Strictly invisible to standard users) */}
@@ -359,6 +387,197 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span>Erase Page</span>
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* USER TAB 3: PASSWORD & JWT SECURITY (EMAIL OTP) */}
+          {activeTab === 'user-security' && (
+            <div className="space-y-4 text-xs">
+              <div className="p-3.5 bg-slate-950/70 border border-slate-800 rounded-xl flex items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="font-bold text-white flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span>JWT Session Protection</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400 font-mono">
+                    {authService.getCurrentUser()?.email || 'Authenticated account'}
+                  </div>
+                </div>
+                <span className="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold">
+                  {authService.getAccessToken() ? 'Bearer JWT Active' : 'Local Session'}
+                </span>
+              </div>
+
+              {secStep === 'verify-current' ? (
+                <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+                  <div className="space-y-0.5">
+                    <h4 className="font-bold text-white">Update Password via Email OTP</h4>
+                    <p className="text-[11px] text-slate-400">
+                      Verify your current password first to receive a 6-digit security OTP by email.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-semibold text-slate-300">Current Password</label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <input
+                        type="password"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        placeholder="Enter current password"
+                        className="w-full py-2 px-3 pl-9 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder:text-slate-500 outline-none focus:border-cyan-500 font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={secLoading}
+                    onClick={async () => {
+                      setSecError(null);
+                      setSecSuccess(null);
+                      setSecDevOtpHint(null);
+                      if (!currentPassword) {
+                        setSecError('Please enter your current password.');
+                        return;
+                      }
+                      setSecLoading(true);
+                      try {
+                        const res = await authService.requestUpdatePasswordOtp(currentPassword);
+                        setSecSuccess(res.message);
+                        setSecDevOtpHint(
+                          res.devOtpPreview
+                            ? `Dev Mailer Code: ${res.devOtpPreview}${res.previewUrl ? ` • Preview: ${res.previewUrl}` : ''}`
+                            : null
+                        );
+                        setSecStep('enter-otp');
+                      } catch (err: any) {
+                        setSecError(err?.message || 'Failed to send verification OTP.');
+                      } finally {
+                        setSecLoading(false);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-60 text-white font-bold flex items-center gap-1.5 transition"
+                  >
+                    {secLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
+                    <span>Send Verification OTP to Email</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold text-white">Confirm Email OTP &amp; New Password</h4>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSecStep('verify-current');
+                        setSecError(null);
+                        setSecOtp('');
+                      }}
+                      className="text-[11px] text-slate-400 hover:text-white"
+                    >
+                      Start Over
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-semibold text-slate-300">6-Digit Email OTP</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={secOtp}
+                      onChange={(e) => setSecOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="123456"
+                      className="w-full py-2 px-3 bg-slate-900 border border-slate-700 rounded-xl text-cyan-300 font-mono font-bold tracking-[0.3em] outline-none focus:border-cyan-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-300">New Password</label>
+                      <input
+                        type="password"
+                        value={secNewPassword}
+                        onChange={(e) => setSecNewPassword(e.target.value)}
+                        placeholder="Min 6 chars"
+                        className="w-full py-2 px-3 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono outline-none focus:border-cyan-500"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-300">Confirm Password</label>
+                      <input
+                        type="password"
+                        value={secConfirmPassword}
+                        onChange={(e) => setSecConfirmPassword(e.target.value)}
+                        placeholder="Repeat password"
+                        className="w-full py-2 px-3 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono outline-none focus:border-cyan-500"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={secLoading}
+                    onClick={async () => {
+                      setSecError(null);
+                      setSecSuccess(null);
+                      if (!/^\d{6}$/.test(secOtp.trim())) {
+                        setSecError('Enter the 6-digit numeric email OTP.');
+                        return;
+                      }
+                      if (secNewPassword.length < 6) {
+                        setSecError('New password must be at least 6 characters long.');
+                        return;
+                      }
+                      if (secNewPassword !== secConfirmPassword) {
+                        setSecError('New passwords do not match.');
+                        return;
+                      }
+                      setSecLoading(true);
+                      try {
+                        await authService.confirmUpdatePasswordWithOtp(secOtp.trim(), secNewPassword);
+                        setSecSuccess('Password updated securely! Your JWT session has been refreshed.');
+                        setSecDevOtpHint(null);
+                        setCurrentPassword('');
+                        setSecOtp('');
+                        setSecNewPassword('');
+                        setSecConfirmPassword('');
+                        setSecStep('verify-current');
+                      } catch (err: any) {
+                        setSecError(err?.message || 'Unable to update password.');
+                      } finally {
+                        setSecLoading(false);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold flex items-center gap-1.5 transition"
+                  >
+                    {secLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    <span>Verify OTP &amp; Update Password</span>
+                  </button>
+                </div>
+              )}
+
+              {secError && (
+                <div role="alert" className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span>{secError}</span>
+                </div>
+              )}
+
+              {secSuccess && (
+                <div className="p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-200 text-xs flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{secSuccess}</span>
+                </div>
+              )}
+
+              {secDevOtpHint && (
+                <div className="p-2.5 rounded-xl bg-cyan-950/50 border border-cyan-500/40 text-cyan-200 text-[11px] font-mono break-all">
+                  {secDevOtpHint}
+                </div>
+              )}
             </div>
           )}
 

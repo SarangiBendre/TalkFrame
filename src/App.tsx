@@ -172,8 +172,9 @@ export function App() {
     }
   }, [nodes, edges, transcriptHistory, layoutMode, backgroundColor, gridStyle]);
 
-  // Subscribe to Authentication and RAG updates
+  // Subscribe to Authentication, verify JWT session, and subscribe to RAG updates
   useEffect(() => {
+    authService.verifyAndRefreshSession();
     const unsubAuth = authService.subscribe((user) => {
       setCurrentUser(user);
       if (!user) {
@@ -902,7 +903,7 @@ export function App() {
         }
         onOpenLanding={() => navigateToView('landing', 'Loading Platform Home...')}
         onSignOut={() => {
-          authService.signOut();
+          authService.signOutWithJwt();
           navigateToView('landing', 'Signing out...');
         }}
       />
