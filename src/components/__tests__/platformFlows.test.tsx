@@ -4,6 +4,8 @@ import { KnowledgeBaseModal } from '../KnowledgeBaseModal';
 import { TeachingAssistant } from '../TeachingAssistant';
 import { ragService } from '../../services/ragService';
 import { personalLLM } from '../../services/personalLLM';
+import { authService } from '../../services/authService';
+import App from '../../App';
 
 describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
   beforeEach(() => {
@@ -172,5 +174,27 @@ describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
     expect(onGenerateFromText).toHaveBeenCalledTimes(1);
     expect(onGenerateFromText.mock.calls[0][0]).not.toContain('How does the pipeline work?');
     expect(onGenerateFromText.mock.calls[0][0]).toContain('TF-IDF pipeline');
+  });
+
+  it('Positive: persists collapsed hamburger sidebar state across App remount/refresh', async () => {
+    localStorage.removeItem('talkframe_sidebar_open');
+    authService.switchRole('user');
+
+    const { unmount } = render(<App />);
+    const closeBtn = await screen.findByTitle('Minimize Console');
+    fireEvent.click(closeBtn);
+
+    expect(localStorage.getItem('talkframe_sidebar_open')).toBe('false');
+    expect(screen.getByTitle('Expand Presenter Console (Menu)')).toBeTruthy();
+
+    unmount();
+
+    // Simulate page refresh / fresh mount while localStorage has talkframe_sidebar_open="false"
+    render(<App />);
+    expect(await screen.findByTitle('Expand Presenter Console (Menu)')).toBeTruthy();
+    expect(screen.queryByTitle('Minimize Console')).toBeNull();
+
+    localStorage.removeItem('talkframe_sidebar_open');
+    authService.signOut();
   });
 });

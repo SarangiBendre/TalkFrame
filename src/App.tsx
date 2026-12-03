@@ -77,7 +77,28 @@ export function App() {
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('auto');
   const [presentationMode, setPresentationMode] = useState<PresentationMode>('side-by-side');
   const [theme, setTheme] = useState<'dark' | 'light' | 'chroma'>('dark');
-  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('talkframe_sidebar_open');
+        if (stored === 'false') return false;
+        if (stored === 'true') return true;
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('talkframe_sidebar_open', String(isSidebarOpen));
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+  }, [isSidebarOpen]);
   const [backgroundColor, setBackgroundColor] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('talkframe_canvas_bg') || '#070b14';
