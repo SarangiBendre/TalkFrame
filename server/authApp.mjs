@@ -418,6 +418,35 @@ export function createAuthApp(options = {}) {
   });
 
   // --- Admin Governance Routes (Strict JWT + Admin Role Required) ---
+  app.get('/api/admin/analytics', requireAuth, requireAdmin, (_req, res) => {
+    const publicUsers = store.listPublicUsers();
+    const activeCount = publicUsers.filter((u) => u.status !== 'suspended').length;
+    const suspendedCount = publicUsers.length - activeCount;
+    const adminCount = publicUsers.filter((u) => u.role === 'admin').length;
+    const educatorCount = publicUsers.length - adminCount;
+
+    const instCounts = {};
+    publicUsers.forEach((u) => {
+      const inst = u.institution || 'Independent';
+      instCounts[inst] = (instCounts[inst] || 0) + 1;
+    });
+
+    res.json({
+      generatedAt: Date.now(),
+      users: {
+        total: publicUsers.length,
+        active: activeCount,
+        suspended: suspendedCount,
+        admins: adminCount,
+        educators: educatorCount,
+      },
+      institutions: Object.entries(instCounts).map(([name, count]) => ({ name, count })),
+      activeOtpChallenges: store.state.otpChallenges.filter(
+        (c) => !c.used && Date.now() <= c.expiresAt
+      ).length,
+    });
+  });
+
   app.get('/api/admin/users', requireAuth, requireAdmin, (_req, res) => {
     res.json({ users: store.listPublicUsers() });
   });

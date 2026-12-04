@@ -35,7 +35,7 @@ import { TeachingAssistant } from './components/TeachingAssistant';
 import { AuthModal } from './components/AuthModal';
 import { LandingPage } from './components/LandingPage';
 import { AuthPage } from './components/AuthPage';
-import { AdminPortal } from './components/AdminPortal';
+import { AdminPortal, type AdminTab } from './components/AdminPortal';
 import { HistoryModal } from './components/HistoryModal';
 import { KnowledgeBaseModal } from './components/KnowledgeBaseModal';
 import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
@@ -47,7 +47,16 @@ export function App() {
   const [activeView, setActiveView] = useState<'landing' | 'auth' | 'studio' | 'admin'>(() => {
     const initialUser = authService.getCurrentUser();
     if (!initialUser) return 'landing';
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+      return 'admin';
+    }
     return initialUser.role === 'admin' ? 'admin' : 'studio';
+  });
+  const [adminInitialTab, setAdminInitialTab] = useState<AdminTab>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/analytics')) {
+      return 'analytics';
+    }
+    return 'overview';
   });
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [transitionState, setTransitionState] = useState<{
@@ -687,6 +696,15 @@ export function App() {
               : 'Loading MindLinks.ai...'),
       });
       setActiveView(target);
+      if (typeof window !== 'undefined') {
+        if (target === 'admin') {
+          if (!window.location.pathname.startsWith('/admin')) {
+            window.history.replaceState({}, '', '/admin');
+          }
+        } else if (window.location.pathname.startsWith('/admin')) {
+          window.history.replaceState({}, '', '/');
+        }
+      }
       setTimeout(() => {
         setTransitionState(null);
       }, 360);
@@ -791,6 +809,7 @@ export function App() {
       <div className="w-screen h-screen max-w-[100vw] flex flex-col overflow-hidden font-sans bg-[#070b14]">
         <AdminPortal
           currentUser={currentUser}
+          initialTab={adminInitialTab}
           engineMode={engineMode}
           layoutMode={layoutMode}
           gridStyle={gridStyle}
@@ -815,7 +834,8 @@ export function App() {
             navigateToView('studio', `Restoring "${session.title}"...`);
           }}
           onSignOut={() => {
-            authService.signOut();
+            setAdminInitialTab('overview');
+            authService.signOutWithJwt();
             navigateToView('landing', 'Signing out...');
           }}
         />

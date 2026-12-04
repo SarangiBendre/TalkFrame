@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { KnowledgeBaseModal } from '../KnowledgeBaseModal';
 import { TeachingAssistant } from '../TeachingAssistant';
 import { AdminPortal } from '../AdminPortal';
+import { AdminAnalyticsView } from '../AdminAnalyticsView';
 import { ragService } from '../../services/ragService';
 import { personalLLM } from '../../services/personalLLM';
 import { authService, DEFAULT_USERS } from '../../services/authService';
@@ -199,8 +200,8 @@ describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
     authService.signOut();
   });
 
-  it('Positive: AdminPortal renders Analytics & Charts page with SVG visualizations and filters', async () => {
-    render(
+  it('Positive + Negative: AdminPortal renders Analytics tab only for admin and blocks standard users', async () => {
+    const { rerender } = render(
       <AdminPortal
         currentUser={DEFAULT_USERS.admin}
         engineMode="personal-llm"
@@ -215,10 +216,10 @@ describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
       />
     );
 
-    const analyticsBtn = screen.getByRole('button', { name: /Analytics & Charts/i });
+    const analyticsBtn = screen.getByRole('button', { name: /^Analytics$/i });
     fireEvent.click(analyticsBtn);
 
-    expect(await screen.findByText(/Platform Analytics & Visualizations/i)).toBeTruthy();
+    expect(await screen.findByText(/Analytics & Visualizations/i)).toBeTruthy();
     expect(screen.getByText(/Concept & Edge Growth Across Sessions/i)).toBeTruthy();
     expect(screen.getByText(/Diagram Layout Mix/i)).toBeTruthy();
     expect(screen.getByText(/Lecture Map Complexity/i)).toBeTruthy();
@@ -230,5 +231,39 @@ describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
       fireEvent.change(subjectSelect, { target: { value: subjectSelect.options[1].value } });
       expect(subjectSelect.value).toBe(subjectSelect.options[1].value);
     }
+
+    // Negative: non-admin user must be blocked inside AdminPortal and AdminAnalyticsView
+    rerender(
+      <AdminPortal
+        currentUser={DEFAULT_USERS.user}
+        engineMode="personal-llm"
+        layoutMode="auto"
+        gridStyle="dots"
+        onChangeEngineMode={vi.fn()}
+        onChangeLayoutMode={vi.fn()}
+        onChangeGridStyle={vi.fn()}
+        onOpenStudio={vi.fn()}
+        onRestoreSessionToStudio={vi.fn()}
+        onSignOut={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Access Restricted — Admin Only/i)).toBeTruthy();
+    expect(screen.queryByText(/Concept & Edge Growth Across Sessions/i)).toBeNull();
+
+    rerender(
+      <AdminAnalyticsView
+        currentUser={DEFAULT_USERS.user}
+        users={[DEFAULT_USERS.user]}
+        lectures={[]}
+        logs={[]}
+        ragDocuments={[]}
+        ragChunkCount={0}
+        isRefreshing={false}
+        onRefresh={vi.fn()}
+        onJumpToTab={vi.fn()}
+        onOpenLecture={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Access Restricted — Admin Only/i)).toBeTruthy();
   });
 });

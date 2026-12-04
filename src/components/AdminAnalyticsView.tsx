@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -8,16 +8,20 @@ import {
   Download,
   FileText,
   Layers,
+  Lock,
   PieChart,
   RefreshCw,
   Shield,
+  ShieldCheck,
   TrendingUp,
   Users,
 } from 'lucide-react';
 import type { LectureHistoryItem, RagDocument, UserProfile } from '../types';
 import type { LogEntry } from '../services/logger';
+import { authService } from '../services/authService';
 
 interface AdminAnalyticsViewProps {
+  currentUser: UserProfile;
   users: UserProfile[];
   lectures: LectureHistoryItem[];
   logs: LogEntry[];
@@ -44,6 +48,7 @@ const LOG_LEVEL_STYLE: Record<LogEntry['level'], { bar: string; text: string; bg
 };
 
 export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
+  currentUser,
   users,
   lectures,
   logs,
@@ -57,6 +62,23 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
   const [selectedLayoutSlice, setSelectedLayoutSlice] = useState<string | null>(null);
   const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<string>('ALL');
+  const [serverOtpCount, setServerOtpCount] = useState<number | null>(null);
+  const [jwtVerifiedAnalytics, setJwtVerifiedAnalytics] = useState<boolean>(false);
+
+  const isAdmin = currentUser?.role === 'admin';
+
+  useEffect(() => {
+    if (!isAdmin || !authService.getAccessToken()) return;
+    authService
+      .fetchAdminAnalytics()
+      .then((data) => {
+        setServerOtpCount(data.activeOtpChallenges);
+        setJwtVerifiedAnalytics(true);
+      })
+      .catch(() => {
+        setJwtVerifiedAnalytics(false);
+      });
+  }, [isAdmin, isRefreshing]);
 
   const uniqueSubjects = useMemo(() => {
     const set = new Set<string>();
@@ -249,6 +271,23 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
 
   const hoveredTrend = hoveredTrendIdx !== null ? trendCoords[hoveredTrendIdx] : null;
 
+  if (!isAdmin) {
+    return (
+      <div
+        role="alert"
+        className="max-w-md mx-auto mt-10 p-6 rounded-2xl bg-slate-900 border border-rose-500/40 text-center space-y-3"
+      >
+        <div className="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto">
+          <Lock className="w-5 h-5 text-rose-400" />
+        </div>
+        <h2 className="text-base font-bold text-white">Access Restricted — Admin Only</h2>
+        <p className="text-xs text-slate-400">
+          Analytics and system visualizations are restricted to Administrator accounts.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-6xl space-y-6 animate-fadeIn">
       {/* Page Header & Controls */}
@@ -256,10 +295,17 @@ export const AdminAnalyticsView: React.FC<AdminAnalyticsViewProps> = ({
         <div>
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2.5">
             <BarChart3 className="w-6 h-6 text-purple-400" />
-            <span>Platform Analytics &amp; Visualizations</span>
+            <span>Analytics &amp; Visualizations</span>
+            {jwtVerifiedAnalytics && (
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono uppercase tracking-wider flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" />
+                Admin JWT Verified
+              </span>
+            )}
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Live visual telemetry across concept maps, educator adoption, RAG documents, and system health.
+            Admin-only visual telemetry across concept maps, educator adoption, RAG documents, and system health.
+            {serverOtpCount !== null ? ` • Active OTP challenges: ${serverOtpCount}` : ''}
           </p>
         </div>
 

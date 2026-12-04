@@ -47,9 +47,10 @@ interface AdminPortalProps {
   onOpenStudio: () => void;
   onRestoreSessionToStudio: (session: LectureHistoryItem) => void;
   onSignOut: () => void;
+  initialTab?: AdminTab;
 }
 
-type AdminTab = 'overview' | 'analytics' | 'users' | 'lectures' | 'ai-policy' | 'logs';
+export type AdminTab = 'overview' | 'analytics' | 'users' | 'lectures' | 'ai-policy' | 'logs';
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({
   currentUser,
@@ -63,8 +64,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   onOpenStudio,
   onRestoreSessionToStudio,
   onSignOut,
+  initialTab = 'overview',
 }) => {
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+
+  React.useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined' && currentUser?.role === 'admin') {
+      const targetPath = activeTab === 'analytics' ? '/admin/analytics' : '/admin';
+      if (window.location.pathname !== targetPath && window.location.pathname.startsWith('/admin')) {
+        window.history.replaceState({}, '', targetPath);
+      }
+    }
+  }, [activeTab, currentUser]);
   const [users, setUsers] = useState<UserProfile[]>(() => authService.getAllUsers());
   const [lectures, setLectures] = useState<LectureHistoryItem[]>(() => historyService.getAllHistory());
   const [logs, setLogs] = useState<LogEntry[]>(() => logger.getRecentLogs());
@@ -267,12 +282,38 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode; badge?: string | number }[] = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'analytics', label: 'Analytics & Charts', icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'users', label: 'Users & Roles', icon: <Users className="w-4 h-4" />, badge: users.length },
     { id: 'lectures', label: 'Lecture Archive', icon: <BookOpen className="w-4 h-4" />, badge: lectures.length },
     { id: 'ai-policy', label: 'AI & Policies', icon: <Cpu className="w-4 h-4" /> },
     { id: 'logs', label: 'All System Logs', icon: <Terminal className="w-4 h-4" />, badge: logs.length },
   ];
+
+  if (!currentUser || currentUser.role !== 'admin') {
+    return (
+      <div
+        role="alert"
+        className="flex-1 min-h-0 w-full bg-[#070b14] flex items-center justify-center p-6 text-slate-100"
+      >
+        <div className="max-w-md w-full p-6 rounded-3xl bg-slate-900 border border-rose-500/40 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center mx-auto">
+            <Shield className="w-6 h-6 text-rose-400" />
+          </div>
+          <h2 className="text-lg font-black text-white">Access Restricted — Admin Only</h2>
+          <p className="text-xs text-slate-400">
+            This Admin Portal and its Analytics visualizations are accessible only to Administrators.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenStudio}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 text-white text-xs font-bold"
+          >
+            Return to User Studio
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 min-h-0 w-full bg-[#070b14] text-slate-100 flex flex-col overflow-hidden select-none">
@@ -417,7 +458,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   className="text-xs font-bold text-cyan-300 hover:text-cyan-200 transition flex items-center gap-1.5"
                 >
                   <BarChart3 className="w-3.5 h-3.5" />
-                  <span>Open Analytics Visualizations →</span>
+                  <span>Open Analytics →</span>
                 </button>
               </div>
 
@@ -505,9 +546,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             </div>
           )}
 
-          {/* TAB 1B: ANALYTICS & VISUALIZATIONS */}
+          {/* TAB 1B: ANALYTICS & VISUALIZATIONS (ADMIN ONLY) */}
           {activeTab === 'analytics' && (
             <AdminAnalyticsView
+              currentUser={currentUser}
               users={users}
               lectures={lectures}
               logs={logs}

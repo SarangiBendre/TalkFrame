@@ -533,6 +533,15 @@ export class AuthService {
     return data.user;
   }
 
+  public async fetchAdminAnalytics(): Promise<{
+    generatedAt: number;
+    users: { total: number; active: number; suspended: number; admins: number; educators: number };
+    institutions: Array<{ name: string; count: number }>;
+    activeOtpChallenges: number;
+  }> {
+    return this.apiRequest('/api/admin/analytics');
+  }
+
   public async fetchAdminUsers(): Promise<UserProfile[]> {
     const data = await this.apiRequest<{ users: UserProfile[] }>('/api/admin/users');
     return data.users;

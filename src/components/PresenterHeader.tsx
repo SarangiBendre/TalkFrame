@@ -373,6 +373,18 @@ export const PresenterHeader: React.FC<PresenterHeaderProps> = ({
           <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
 
+        {/* Dedicated Admin Portal Shortcut (Strictly Admin Only) */}
+        {currentUser.role === 'admin' && onOpenAdminPortal && (
+          <button
+            onClick={onOpenAdminPortal}
+            title="Open Admin Portal & Analytics"
+            className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-purple-950/50 border border-purple-500/50 hover:border-purple-400 text-purple-200 hover:text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+          >
+            <Shield className="w-3.5 h-3.5 text-purple-400" />
+            <span className="hidden lg:inline">Admin Portal</span>
+          </button>
+        )}
+
         {/* Privacy-Safe Account Menu Badge (No personal details exposed on User page) */}
         <div className="relative shrink-0">
           <button

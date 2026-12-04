@@ -86,11 +86,16 @@ describe('JWT Authentication & Email OTP Server (Positive & Negative Tests)', ()
     const demo = await request(app).post('/api/auth/demo').expect(200);
     expect(demo.body.user.role).toBe('user');
 
-    // Standard user JWT must get 403 Forbidden on admin routes
+    // Standard user JWT must get 403 Forbidden on admin routes (users & analytics)
     await request(app)
       .get('/api/admin/users')
       .set('Authorization', `Bearer ${demo.body.accessToken}`)
       .expect(403);
+    await request(app)
+      .get('/api/admin/analytics')
+      .set('Authorization', `Bearer ${demo.body.accessToken}`)
+      .expect(403);
+    await request(app).get('/api/admin/analytics').expect(401);
 
     // Admin credentials obtain Admin JWT and can query admin routes
     const adminLogin = await request(app)
@@ -103,6 +108,13 @@ describe('JWT Authentication & Email OTP Server (Positive & Negative Tests)', ()
       .set('Authorization', `Bearer ${adminLogin.body.accessToken}`)
       .expect(200);
     expect(usersRes.body.users.length).toBeGreaterThanOrEqual(4);
+
+    const analyticsRes = await request(app)
+      .get('/api/admin/analytics')
+      .set('Authorization', `Bearer ${adminLogin.body.accessToken}`)
+      .expect(200);
+    expect(analyticsRes.body.users.total).toBeGreaterThanOrEqual(4);
+    expect(analyticsRes.body.users.admins).toBeGreaterThanOrEqual(1);
   });
 
   it('Positive + Negative: Forgot Password sends 6-digit email OTP, verifies code, resets password, and revokes old JWTs', async () => {
