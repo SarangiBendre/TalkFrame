@@ -2,9 +2,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { KnowledgeBaseModal } from '../KnowledgeBaseModal';
 import { TeachingAssistant } from '../TeachingAssistant';
+import { AdminPortal } from '../AdminPortal';
 import { ragService } from '../../services/ragService';
 import { personalLLM } from '../../services/personalLLM';
-import { authService } from '../../services/authService';
+import { authService, DEFAULT_USERS } from '../../services/authService';
 import App from '../../App';
 
 describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
@@ -196,5 +197,38 @@ describe('KnowledgeBaseModal UI Flows (Positive & Negative Testing)', () => {
 
     localStorage.removeItem('talkframe_sidebar_open');
     authService.signOut();
+  });
+
+  it('Positive: AdminPortal renders Analytics & Charts page with SVG visualizations and filters', async () => {
+    render(
+      <AdminPortal
+        currentUser={DEFAULT_USERS.admin}
+        engineMode="personal-llm"
+        layoutMode="auto"
+        gridStyle="dots"
+        onChangeEngineMode={vi.fn()}
+        onChangeLayoutMode={vi.fn()}
+        onChangeGridStyle={vi.fn()}
+        onOpenStudio={vi.fn()}
+        onRestoreSessionToStudio={vi.fn()}
+        onSignOut={vi.fn()}
+      />
+    );
+
+    const analyticsBtn = screen.getByRole('button', { name: /Analytics & Charts/i });
+    fireEvent.click(analyticsBtn);
+
+    expect(await screen.findByText(/Platform Analytics & Visualizations/i)).toBeTruthy();
+    expect(screen.getByText(/Concept & Edge Growth Across Sessions/i)).toBeTruthy();
+    expect(screen.getByText(/Diagram Layout Mix/i)).toBeTruthy();
+    expect(screen.getByText(/Lecture Map Complexity/i)).toBeTruthy();
+    expect(screen.getByText(/Telemetry Signal Breakdown/i)).toBeTruthy();
+
+    const subjectSelect = screen.getByLabelText(/Filter analytics by subject/i) as HTMLSelectElement;
+    expect(subjectSelect.value).toBe('ALL');
+    if (subjectSelect.options.length > 1) {
+      fireEvent.change(subjectSelect, { target: { value: subjectSelect.options[1].value } });
+      expect(subjectSelect.value).toBe(subjectSelect.options[1].value);
+    }
   });
 });

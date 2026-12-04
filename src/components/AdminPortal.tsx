@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { authService, DEFAULT_USERS } from '../services/authService';
 import { historyService } from '../services/historyService';
 import { geminiService } from '../services/geminiService';
+import { ragService } from '../services/ragService';
 import { logger, type LogEntry } from '../services/logger';
 import { toastService } from '../services/toastService';
-import type { UserProfile, UserRole, LectureHistoryItem, LayoutMode, EngineMode } from '../types';
+import type { UserProfile, UserRole, LectureHistoryItem, LayoutMode, EngineMode, RagDocument } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { AdminAnalyticsView } from './AdminAnalyticsView';
 import {
   Shield,
   Users,
@@ -13,6 +15,7 @@ import {
   Cpu,
   Terminal,
   LayoutDashboard,
+  BarChart3,
   Search,
   UserPlus,
   Trash2,
@@ -46,7 +49,7 @@ interface AdminPortalProps {
   onSignOut: () => void;
 }
 
-type AdminTab = 'overview' | 'users' | 'lectures' | 'ai-policy' | 'logs';
+type AdminTab = 'overview' | 'analytics' | 'users' | 'lectures' | 'ai-policy' | 'logs';
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({
   currentUser,
@@ -65,6 +68,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [users, setUsers] = useState<UserProfile[]>(() => authService.getAllUsers());
   const [lectures, setLectures] = useState<LectureHistoryItem[]>(() => historyService.getAllHistory());
   const [logs, setLogs] = useState<LogEntry[]>(() => logger.getRecentLogs());
+  const [ragDocs, setRagDocs] = useState<RagDocument[]>(() => ragService.getDocuments());
+  const [ragChunkCount, setRagChunkCount] = useState<number>(() => ragService.getStats().chunkCount);
 
   // User Management state
   const [userSearch, setUserSearch] = useState<string>('');
@@ -110,6 +115,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
     setLectures(historyService.getAllHistory());
     setLogs(logger.getRecentLogs());
+    setRagDocs(ragService.getDocuments());
+    setRagChunkCount(ragService.getStats().chunkCount);
     setTimeout(() => setIsRefreshing(false), 320);
   };
 
@@ -260,6 +267,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode; badge?: string | number }[] = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'analytics', label: 'Analytics & Charts', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'users', label: 'Users & Roles', icon: <Users className="w-4 h-4" />, badge: users.length },
     { id: 'lectures', label: 'Lecture Archive', icon: <BookOpen className="w-4 h-4" />, badge: lectures.length },
     { id: 'ai-policy', label: 'AI & Policies', icon: <Cpu className="w-4 h-4" /> },
@@ -405,10 +413,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('logs')}
-                  className="text-xs font-bold text-purple-300 hover:text-purple-200 transition"
+                  onClick={() => setActiveTab('analytics')}
+                  className="text-xs font-bold text-cyan-300 hover:text-cyan-200 transition flex items-center gap-1.5"
                 >
-                  Inspect All Logs →
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span>Open Analytics Visualizations →</span>
                 </button>
               </div>
 
@@ -494,6 +503,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </div>
               </div>
             </div>
+          )}
+
+          {/* TAB 1B: ANALYTICS & VISUALIZATIONS */}
+          {activeTab === 'analytics' && (
+            <AdminAnalyticsView
+              users={users}
+              lectures={lectures}
+              logs={logs}
+              ragDocuments={ragDocs}
+              ragChunkCount={ragChunkCount}
+              isRefreshing={isRefreshing}
+              onRefresh={refreshAll}
+              onJumpToTab={(tab) => setActiveTab(tab)}
+              onOpenLecture={onRestoreSessionToStudio}
+            />
           )}
 
           {/* TAB 2: USERS & ROLES */}
