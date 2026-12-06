@@ -155,63 +155,81 @@ const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
 interface ScenarioColumn {
   id: string;
-  eyebrow: string;
-  eyebrowColor: string;
-  dotColor: string;
-  headline: string;
+  stepNum: string;
+  heading: string;
   summary: string;
   bullets: string[];
+  accentBarClass: string;
+  headingGradient: string;
+  capsuleHoverClass: string;
+  capsuleActiveClass: string;
+  dotColor: string;
   delayMs: number;
 }
 
 const SCENARIO_COLUMNS: ScenarioColumn[] = [
   {
     id: 'lectures',
-    eyebrow: 'LIVE LECTURES',
-    eyebrowColor: 'text-cyan-400',
-    dotColor: 'bg-cyan-400',
-    headline: 'Teach smoothly without breaking your flow.',
+    stepNum: '01',
+    heading: 'Live Lectures',
     summary:
-      'Speak at a natural pace while MindLinks.ai captures your voice in real time, organizes key concepts on pauses, and keeps your class focused.',
+      'Speak at a natural pace while MindLinks.ai captures your voice in real time, organizes key concepts on pauses, and keeps your class focused without breaking your teaching flow.',
     bullets: [
       'Pause speaking anytime for Q&A',
       'Live side-by-side voice transcript',
       'Zero manual formatting delays',
       'Instant Markdown class summaries',
     ],
+    accentBarClass: 'from-cyan-400 via-sky-400 to-indigo-500',
+    headingGradient: 'from-white via-cyan-100 to-cyan-300',
+    capsuleHoverClass:
+      'hover:border-cyan-400/60 hover:bg-cyan-500/10 hover:text-white hover:shadow-[0_0_24px_-6px_rgba(34,211,238,0.5)]',
+    capsuleActiveClass:
+      'border-cyan-400/80 bg-cyan-500/15 text-white shadow-[0_0_24px_-4px_rgba(34,211,238,0.55)]',
+    dotColor: 'bg-cyan-400',
     delayMs: 0,
   },
   {
     id: 'brainstorm',
-    eyebrow: 'BRAINSTORMING',
-    eyebrowColor: 'text-indigo-400',
-    dotColor: 'bg-indigo-400',
-    headline: 'Turn fast ideas into structured clarity.',
+    stepNum: '02',
+    heading: 'Brainstorming',
     summary:
-      'Move effortlessly between speaking aloud and typing quick notes. Reposition concepts, refine relationships, and shape ideas as you think.',
+      'Move effortlessly between speaking aloud and typing quick notes. Reposition concepts, refine relationships, and shape messy rapid ideas into structured clarity as you think.',
     bullets: [
       'Hybrid voice and manual typing bar',
       'Freeform drag-and-drop canvas',
       'Switchable grid and dot textures',
       'Auto-updating branch connectors',
     ],
-    delayMs: 130,
+    accentBarClass: 'from-indigo-400 via-violet-400 to-fuchsia-500',
+    headingGradient: 'from-white via-indigo-100 to-indigo-300',
+    capsuleHoverClass:
+      'hover:border-indigo-400/60 hover:bg-indigo-500/10 hover:text-white hover:shadow-[0_0_24px_-6px_rgba(129,140,248,0.5)]',
+    capsuleActiveClass:
+      'border-indigo-400/80 bg-indigo-500/15 text-white shadow-[0_0_24px_-4px_rgba(129,140,248,0.55)]',
+    dotColor: 'bg-indigo-400',
+    delayMs: 90,
   },
   {
     id: 'study',
-    eyebrow: 'STUDY & REVIEW',
-    eyebrowColor: 'text-emerald-400',
-    dotColor: 'bg-emerald-400',
-    headline: 'Review complex topics at a glance.',
+    stepNum: '03',
+    heading: 'Study & Review',
     summary:
-      'Drop lesson outlines or dense reading notes into the Teaching Assistant to map key takeaways in seconds, then revisit saved boards anytime.',
+      'Drop lesson outlines, PDFs, Word docs, or dense notes into the Assistant to map key takeaways in seconds, then revisit and export saved boards anytime.',
     bullets: [
       'Paragraph-to-concept synthesis',
       'One-click saved history restore',
       'Crisp PNG and scalable SVG slides',
       'Full undo and safe board reset',
     ],
-    delayMs: 260,
+    accentBarClass: 'from-emerald-400 via-teal-400 to-cyan-500',
+    headingGradient: 'from-white via-emerald-100 to-emerald-300',
+    capsuleHoverClass:
+      'hover:border-emerald-400/60 hover:bg-emerald-500/10 hover:text-white hover:shadow-[0_0_24px_-6px_rgba(52,211,153,0.5)]',
+    capsuleActiveClass:
+      'border-emerald-400/80 bg-emerald-500/15 text-white shadow-[0_0_24px_-4px_rgba(52,211,153,0.55)]',
+    dotColor: 'bg-emerald-400',
+    delayMs: 180,
   },
 ];
 
@@ -322,6 +340,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onContinueWorkspace,
 }) => {
   const [activeFeatureIdx, setActiveFeatureIdx] = useState<number>(0);
+  const [selectedCapsule, setSelectedCapsule] = useState<string | null>(null);
   const activeFeature = TIMELINE_FEATURES[activeFeatureIdx] || TIMELINE_FEATURES[0];
 
   return (
@@ -415,59 +434,87 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 2. BUILT FOR REAL CONVERSATIONS & THINKING — 3-Column Architectural Panel (Ref Screenshot Style) */}
-        <section className="space-y-8">
+        {/* 2. BUILT FOR REAL CONVERSATIONS & THINKING — Boxless Vertical Editorial Blocks + Feature Capsules */}
+        <section className="space-y-12 sm:space-y-14">
           <ScrollReveal variant="rise" delayMs={40}>
-            <div className="space-y-2 text-left">
-              <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-[-0.025em] text-white">
+            <div className="space-y-2.5 text-left">
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.2rem] font-bold tracking-[-0.025em] text-white">
                 Built for Real Conversations &amp; Thinking
               </h2>
               <p className="text-sm sm:text-base text-slate-400 max-w-2xl leading-relaxed">
-                See how MindLinks.ai adapts cleanly across live teaching, collaborative brainstorming, and focused review.
+                See how MindLinks.ai adapts cleanly across live lectures, collaborative brainstorming, and focused study &amp; review.
               </p>
             </div>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 border border-slate-800/80 divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80 bg-[#080d1a]/70 backdrop-blur-md">
-            {SCENARIO_COLUMNS.map((col) => (
+          <div className="flex flex-col space-y-12 sm:space-y-14">
+            {SCENARIO_COLUMNS.map((item, idx) => (
               <ScrollReveal
-                key={col.id}
-                variant="rise"
-                delayMs={col.delayMs}
-                className="group relative flex flex-col justify-between p-8 sm:p-10 text-left transition-colors duration-300 hover:bg-gradient-to-b hover:from-indigo-500/[0.11] hover:via-cyan-500/[0.03] hover:to-transparent"
+                key={item.id}
+                variant="slide-left"
+                delayMs={item.delayMs}
+                className="group relative pl-5 sm:pl-7 text-left"
               >
-                {/* Top highlight bar reveals smoothly on hover */}
+                {/* Animated Left Gradient Hairline Accent (No Box Container) */}
                 <div
-                  className="absolute top-0 inset-x-8 sm:inset-x-10 h-[2.5px] bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                  className={`absolute left-0 top-1 bottom-1 w-[2.5px] rounded-full bg-gradient-to-b ${item.accentBarClass} opacity-65 group-hover:opacity-100 group-hover:shadow-[0_0_14px_rgba(34,211,238,0.55)] transition-all duration-300`}
                 />
 
-                <div className="space-y-4">
-                  <span
-                    className={`block font-mono text-[11px] font-semibold uppercase tracking-[0.2em] ${col.eyebrowColor}`}
-                  >
-                    {col.eyebrow}
+                {/* 1. Heading */}
+                <div className="flex items-baseline gap-3">
+                  <span className="font-mono text-xs font-semibold tracking-[0.2em] text-slate-500">
+                    {item.stepNum}
                   </span>
-
-                  <h3 className="font-display text-2xl sm:text-[1.68rem] font-bold text-white tracking-[-0.02em] leading-[1.2]">
-                    {col.headline}
+                  <h3
+                    className={`font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-transparent bg-clip-text bg-gradient-to-r ${item.headingGradient}`}
+                  >
+                    {item.heading}
                   </h3>
-
-                  <p className="text-sm text-slate-300/90 leading-[1.7]">
-                    {col.summary}
-                  </p>
                 </div>
 
-                <ul className="space-y-3 pt-8 mt-8 border-t border-slate-800/50">
-                  {col.bullets.map((bullet) => (
-                    <li
-                      key={bullet}
-                      className="flex items-center gap-3 text-[13px] text-slate-200 font-medium"
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${col.dotColor}`} />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
+                {/* 2. Description directly below Heading */}
+                <p className="mt-3 text-sm sm:text-base text-slate-300/90 leading-[1.75] max-w-3xl">
+                  {item.summary}
+                </p>
+
+                {/* 3. Feature Capsule Buttons below Description */}
+                <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                  {item.bullets.map((bullet, bIdx) => {
+                    const capsuleKey = `${item.id}:${bullet}`;
+                    const isSelected = selectedCapsule === capsuleKey;
+                    return (
+                      <button
+                        key={bullet}
+                        type="button"
+                        onClick={() =>
+                          setSelectedCapsule((prev) =>
+                            prev === capsuleKey ? null : capsuleKey
+                          )
+                        }
+                        style={{ animationDelay: `${(idx * 4 + bIdx) * 180}ms` }}
+                        className={`animate-capsule-breathe group/cap inline-flex items-center gap-2.5 px-4 py-2 rounded-full border text-xs sm:text-[13px] font-medium backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
+                          isSelected
+                            ? item.capsuleActiveClass
+                            : `border-slate-700/80 bg-slate-900/55 text-slate-200 ${item.capsuleHoverClass}`
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 transition-transform duration-200 group-hover/cap:scale-125 ${item.dotColor} ${
+                            isSelected ? 'scale-125 ring-2 ring-white/40 animate-pulse' : ''
+                          }`}
+                        />
+                        <span>{bullet}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Subtle Flowing Divider Between Stacked Rows */}
+                {idx < SCENARIO_COLUMNS.length - 1 && (
+                  <div
+                    className={`animate-accent-flow mt-10 sm:mt-12 h-px w-full bg-gradient-to-r ${item.accentBarClass} opacity-25`}
+                  />
+                )}
               </ScrollReveal>
             ))}
           </div>

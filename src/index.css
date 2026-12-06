@@ -569,9 +569,42 @@
   animation: detailSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes capsuleBreathe {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.5);
+  }
+  50% {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -6px rgba(34, 211, 238, 0.22);
+  }
+}
+
+.animate-capsule-breathe {
+  animation: capsuleBreathe 4.2s ease-in-out infinite;
+}
+
+@keyframes accentLineFlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scaleX(0.96);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+}
+
+.animate-accent-flow {
+  transform-origin: left center;
+  animation: accentLineFlow 4.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-landing-rise,
-  .animate-detail-in {
+  .animate-detail-in,
+  .animate-capsule-breathe,
+  .animate-accent-flow {
     opacity: 1 !important;
     transform: none !important;
     animation: none !important;
