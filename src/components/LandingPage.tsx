@@ -161,9 +161,14 @@ interface ScenarioColumn {
   summary: string;
   bullets: { label: string; description: string }[];
   revealVariant: RevealVariant;
+  alignClass: string;
+  paletteSurfaceClass: string;
+  paletteAuraClass: string;
+  swatchColors: [string, string, string];
   headingGradient: string;
   capsuleHoverClass: string;
   capsuleActiveClass: string;
+  detailToneClass: string;
   dotColor: string;
   delayMs: number;
 }
@@ -183,11 +188,17 @@ const SCENARIO_COLUMNS: ScenarioColumn[] = [
       { label: 'Instant Markdown class summaries', description: 'Download clean lecture recaps and visual slide exports as soon as class wraps up.' },
     ],
     revealVariant: 'slide-left',
+    alignClass: 'lg:w-[76%] lg:mr-auto',
+    paletteSurfaceClass:
+      'bg-gradient-to-br from-[#0b182d]/90 via-[#081122]/90 to-[#060a14]/95 border-cyan-500/25 hover:border-cyan-400/50 shadow-[0_24px_60px_-24px_rgba(6,182,212,0.3)]',
+    paletteAuraClass: 'bg-cyan-500/12',
+    swatchColors: ['bg-cyan-400', 'bg-sky-400', 'bg-indigo-400'],
     headingGradient: 'from-white via-cyan-100 to-cyan-300',
     capsuleHoverClass:
       'hover:border-cyan-400/60 hover:bg-cyan-500/10 hover:text-white hover:shadow-[0_0_24px_-6px_rgba(34,211,238,0.5)]',
     capsuleActiveClass:
       'border-cyan-400/80 bg-cyan-500/15 text-white shadow-[0_0_24px_-4px_rgba(34,211,238,0.55)]',
+    detailToneClass: 'text-cyan-200/90',
     dotColor: 'bg-cyan-400',
     delayMs: 0,
   },
@@ -205,11 +216,17 @@ const SCENARIO_COLUMNS: ScenarioColumn[] = [
       { label: 'Auto-updating branch connectors', description: 'Add sub-branches and watch MindLinks.ai re-balance clean hierarchy, flowchart, or contrast layouts.' },
     ],
     revealVariant: 'slide-right',
+    alignClass: 'lg:w-[76%] lg:ml-auto lg:mr-4',
+    paletteSurfaceClass:
+      'bg-gradient-to-br from-[#121232]/90 via-[#0b0e22]/90 to-[#070a14]/95 border-indigo-500/25 hover:border-indigo-400/50 shadow-[0_24px_60px_-24px_rgba(99,102,241,0.3)]',
+    paletteAuraClass: 'bg-indigo-500/14',
+    swatchColors: ['bg-indigo-400', 'bg-violet-400', 'bg-fuchsia-400'],
     headingGradient: 'from-white via-indigo-100 to-indigo-300',
     capsuleHoverClass:
       'hover:border-indigo-400/60 hover:bg-indigo-500/10 hover:text-white hover:shadow-[0_0_24px_-6px_rgba(129,140,248,0.5)]',
     capsuleActiveClass:
       'border-indigo-400/80 bg-indigo-500/15 text-white shadow-[0_0_24px_-4px_rgba(129,140,248,0.55)]',
+    detailToneClass: 'text-indigo-200/90',
     dotColor: 'bg-indigo-400',
     delayMs: 80,
   },
@@ -227,11 +244,17 @@ const SCENARIO_COLUMNS: ScenarioColumn[] = [
       { label: 'Full undo and safe board reset', description: 'Experiment boldly with step-by-step undo history and safe canvas clearing.' },
     ],
     revealVariant: 'slide-left',
+    alignClass: 'lg:w-[76%] lg:ml-10 lg:mr-auto',
+    paletteSurfaceClass:
+      'bg-gradient-to-br from-[#091f22]/90 via-[#08141c]/90 to-[#060a14]/95 border-emerald-500/25 hover:border-emerald-400/50 shadow-[0_24px_60px_-24px_rgba(16,185,129,0.28)]',
+    paletteAuraClass: 'bg-emerald-500/12',
+    swatchColors: ['bg-emerald-400', 'bg-teal-400', 'bg-cyan-400'],
     headingGradient: 'from-white via-emerald-100 to-emerald-300',
     capsuleHoverClass:
       'hover:border-emerald-400/60 hover:bg-emerald-500/10 hover:text-white hover:shadow-[0_0_24px_-6px_rgba(52,211,153,0.5)]',
     capsuleActiveClass:
       'border-emerald-400/80 bg-emerald-500/15 text-white shadow-[0_0_24px_-4px_rgba(52,211,153,0.55)]',
+    detailToneClass: 'text-emerald-200/90',
     dotColor: 'bg-emerald-400',
     delayMs: 120,
   },
@@ -438,8 +461,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* 2. BUILT FOR REAL CONVERSATIONS & THINKING — Borderless Vertical Stack (1 Left, 2 Right, 3 Left) */}
-        <section className="space-y-16 sm:space-y-20 overflow-x-clip">
+        {/* 2. BUILT FOR REAL CONVERSATIONS & THINKING — Staggered Studio Palettes (1 Left, 2 Right, 3 Left) */}
+        <section className="space-y-12 sm:space-y-16 overflow-x-clip">
           <ScrollReveal variant="rise" delayMs={40}>
             <div className="space-y-2.5 text-left">
               <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.2rem] font-bold tracking-[-0.025em] text-white">
@@ -451,7 +474,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </ScrollReveal>
 
-          <div className="flex flex-col space-y-20 sm:space-y-24 lg:space-y-28">
+          <div className="flex flex-col space-y-12 sm:space-y-14 lg:space-y-16">
             {SCENARIO_COLUMNS.map((item, idx) => {
               const activeItemBullet = item.bullets.find(
                 (b) => selectedCapsule === `${item.id}:${b.label}`
@@ -461,66 +484,91 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   key={item.id}
                   variant={item.revealVariant}
                   delayMs={item.delayMs}
-                  className="text-left"
+                  className={`w-full ${item.alignClass}`}
                 >
-                  {/* 1. Heading */}
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs font-semibold tracking-[0.2em] text-slate-500">
-                      {item.stepNum}
-                    </span>
-                    <h3
-                      className={`font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-transparent bg-clip-text bg-gradient-to-r ${item.headingGradient}`}
-                    >
-                      {item.heading}
-                    </h3>
-                  </div>
+                  <div
+                    className={`group relative overflow-hidden rounded-3xl border backdrop-blur-xl p-6 sm:p-8 lg:p-9 text-left transition-all duration-300 hover:-translate-y-1 ${item.paletteSurfaceClass}`}
+                  >
+                    {/* Ambient Palette Radial Glow */}
+                    <div
+                      className={`pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full blur-3xl transition-opacity duration-300 opacity-75 group-hover:opacity-100 ${item.paletteAuraClass}`}
+                    />
 
-                  {/* 2. Tagline + Full Description directly below Heading */}
-                  <p className="mt-2.5 text-base sm:text-lg font-medium text-slate-100/95 max-w-3xl">
-                    {item.tagline}
-                  </p>
-                  <p className="mt-2 text-sm sm:text-base text-slate-300/85 leading-[1.8] max-w-3xl">
-                    {item.summary}
-                  </p>
-
-                  {/* 3. Feature Capsule Buttons below Description */}
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
-                    {item.bullets.map((bullet, bIdx) => {
-                      const capsuleKey = `${item.id}:${bullet.label}`;
-                      const isSelected = selectedCapsule === capsuleKey;
-                      return (
-                        <button
-                          key={bullet.label}
-                          type="button"
-                          title={bullet.description}
-                          onClick={() =>
-                            setSelectedCapsule((prev) =>
-                              prev === capsuleKey ? null : capsuleKey
-                            )
-                          }
-                          style={{ animationDelay: `${(idx * 4 + bIdx) * 180}ms` }}
-                          className={`animate-capsule-breathe group/cap inline-flex items-center gap-2.5 px-4 py-2 rounded-full border text-xs sm:text-[13px] font-medium backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
-                            isSelected
-                              ? item.capsuleActiveClass
-                              : `border-slate-700/80 bg-slate-900/55 text-slate-200 ${item.capsuleHoverClass}`
-                          }`}
+                    {/* Palette Header Strip: Color Swatches + Mode Title */}
+                    <div className="relative flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.07]">
+                      <div className="flex items-baseline gap-3">
+                        <span className="font-mono text-[11px] font-bold tracking-[0.22em] text-slate-400">
+                          {item.stepNum}
+                        </span>
+                        <h3
+                          className={`font-display text-2xl sm:text-[1.75rem] font-bold tracking-[-0.02em] text-transparent bg-clip-text bg-gradient-to-r ${item.headingGradient}`}
                         >
-                          <span
-                            className={`w-2 h-2 rounded-full shrink-0 transition-transform duration-200 group-hover/cap:scale-125 ${item.dotColor} ${
-                              isSelected ? 'scale-125 ring-2 ring-white/40 animate-pulse' : ''
-                            }`}
-                          />
-                          <span>{bullet.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                          {item.heading}
+                        </h3>
+                      </div>
 
-                  {activeItemBullet && (
-                    <p className="animate-detail-in mt-4 text-xs sm:text-sm text-cyan-200/90 max-w-2xl leading-relaxed">
-                      {activeItemBullet.description}
-                    </p>
-                  )}
+                      {/* Signature Palette Color Swatches */}
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/60 border border-white/[0.08]">
+                        {item.swatchColors.map((sw, sIdx) => (
+                          <span
+                            key={sIdx}
+                            className={`w-2.5 h-2.5 rounded-full ${sw} shadow-sm`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Description Block */}
+                    <div className="relative mt-5 space-y-2">
+                      <p className="text-base sm:text-lg font-semibold text-white/95 max-w-3xl">
+                        {item.tagline}
+                      </p>
+                      <p className="text-sm sm:text-[15px] text-slate-300/85 leading-[1.75] max-w-3xl">
+                        {item.summary}
+                      </p>
+                    </div>
+
+                    {/* Recessed Feature Capsules Tray */}
+                    <div className="relative mt-6 p-3.5 sm:p-4 rounded-2xl bg-slate-950/55 border border-white/[0.06] flex flex-wrap items-center gap-2.5 sm:gap-3">
+                      {item.bullets.map((bullet, bIdx) => {
+                        const capsuleKey = `${item.id}:${bullet.label}`;
+                        const isSelected = selectedCapsule === capsuleKey;
+                        return (
+                          <button
+                            key={bullet.label}
+                            type="button"
+                            title={bullet.description}
+                            onClick={() =>
+                              setSelectedCapsule((prev) =>
+                                prev === capsuleKey ? null : capsuleKey
+                              )
+                            }
+                            style={{ animationDelay: `${(idx * 4 + bIdx) * 180}ms` }}
+                            className={`animate-capsule-breathe group/cap inline-flex items-center gap-2.5 px-4 py-2 rounded-full border text-xs sm:text-[13px] font-medium backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
+                              isSelected
+                                ? item.capsuleActiveClass
+                                : `border-slate-700/80 bg-slate-900/75 text-slate-200 ${item.capsuleHoverClass}`
+                            }`}
+                          >
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 transition-transform duration-200 group-hover/cap:scale-125 ${item.dotColor} ${
+                                isSelected ? 'scale-125 ring-2 ring-white/40 animate-pulse' : ''
+                              }`}
+                            />
+                            <span>{bullet.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {activeItemBullet && (
+                      <p
+                        className={`animate-detail-in relative mt-3.5 text-xs sm:text-sm max-w-2xl leading-relaxed ${item.detailToneClass}`}
+                      >
+                        {activeItemBullet.description}
+                      </p>
+                    )}
+                  </div>
                 </ScrollReveal>
               );
             })}
